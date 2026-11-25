@@ -358,29 +358,23 @@ There are still a few things to keep in mind if you want your library to be ESM-
   const { foo } = require('my-library');
   ```
 
-  Alternatively, if you want to be able to use the library in Node.js with `import` syntax, there are a few options:
-  - Use `Platform.select` instead of platform-specific extensions:
+  Alternatively, if you want to be able to use the library in Node.js with `import` syntax, use `Platform.select` or `Platform.OS` checks instead of platform-specific extensions:
 
-    ```js
-    import { Platform } from 'react-native';
+  ```js
+  import { Platform } from 'react-native';
 
-    const foo = Platform.select({
-      android: require('./fooAndroid.js'),
-      ios: require('./fooIOS.js'),
-      default: require('./fooFallback.js'),
-    });
-    ```
+  import { foo as fooAndroid } from './fooAndroid.js';
+  import { foo as fooIOS } from './fooIOS.js';
+  import { foo as fooFallback } from './fooFallback.js';
 
-  - Use `require` to import code with platform-specific extensions in your library:
+  const foo = Platform.select({
+    android: fooAndroid,
+    ios: fooIOS,
+    default: fooFallback,
+  });
+  ```
 
-    ```js
-    // will import `foo.native.js`, `foo.ios.js`, `foo.js` etc.
-    const { foo } = require('./foo');
-    ```
-
-    Make sure to have a file without any platform-specific extensions that will be loaded by Node.js.
-
-    Also note that if your module (e.g. `foo.js` in this case) contains ESM syntax, it will only work on a recent Node.js version. See [Compatibility](#compatibility) section for more information.
+  Note that code in all of these files will be included in the bundle for every platform unlike platform-specific extensions.
 
 - Avoid using `.cjs`, `.mjs`, `.cts` or `.mts` extensions. Metro always requires file extensions in import statements when using `.cjs` or `.mjs` which breaks platform-specific extension resolution.
 - Avoid using `"moduleResolution": "node16"` or `"moduleResolution": "nodenext"` in your `tsconfig.json` file. They require file extensions in import statements which breaks platform-specific extension resolution.
