@@ -99,6 +99,12 @@ test('keeps imports extensionless when a platform-specific file exists', async (
   );
 });
 
+test('keeps platform resolution when the source extensions differ', async () => {
+  expect(await resolve(['src/foo.tsx', 'src/foo.ios.ts'], './foo')).toBe(
+    './foo'
+  );
+});
+
 test('keeps folder imports extensionless when a platform-specific index file exists', async () => {
   expect(
     await resolve(['src/foo/index.ts', 'src/foo/index.ios.ts'], './foo')
