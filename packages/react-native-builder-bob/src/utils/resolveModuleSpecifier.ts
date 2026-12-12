@@ -44,14 +44,18 @@ const getModuleExtension = (
   extensions: Extension[],
   platforms: string[]
 ) => {
-  return extensions.find(
-    ({ source }) =>
-      isFile(`${filename}.${source}`) &&
-      // Keep platform-specific imports extensionless so bundlers can still pick the right file.
-      platforms.every(
-        (platform) => !isFile(`${filename}.${platform}.${source}`)
-      )
-  )?.output;
+  const base = extensions.find(({ source }) => isFile(`${filename}.${source}`));
+
+  if (!base) {
+    return undefined;
+  }
+
+  // A platform variant can be written in a different source format than the base.
+  const hasPlatformVariant = platforms.some((platform) =>
+    extensions.some(({ source }) => isFile(`${filename}.${platform}.${source}`))
+  );
+
+  return hasPlatformVariant ? undefined : base.output;
 };
 
 export const resolveModuleSpecifier = ({
