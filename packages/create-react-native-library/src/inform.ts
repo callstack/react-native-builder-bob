@@ -3,7 +3,10 @@ import dedent from 'dedent';
 import kleur from 'kleur';
 import type { TemplateConfiguration } from './template.ts';
 
-export function printNonLocalLibNextSteps(config: TemplateConfiguration) {
+export function printNonLocalLibNextSteps(
+  config: TemplateConfiguration,
+  needsSpmConversion: boolean
+) {
   const platforms = {
     ios: { name: 'iOS', color: 'cyan' },
     android: { name: 'Android', color: 'green' },
@@ -12,25 +15,30 @@ export function printNonLocalLibNextSteps(config: TemplateConfiguration) {
       : null),
   } as const;
 
+  let spmSetup = '';
+
+  if (needsSpmConversion) {
+    spmSetup = `
+
+      ${kleur.magenta(
+        `Set up ${kleur.bold('Swift Package Manager (SwiftPM)')} for the example app on macOS`
+      )}${kleur.gray(':')}
+
+        ${kleur.gray('$')} yarn example react-native spm add --deintegrate
+
+      Make sure CocoaPods (\`pod\`) is on PATH before running the command. Commit the changes so CI and fresh clones use SwiftPM.`;
+  } else if (config.example === 'vanilla' && config.project.spm) {
+    spmSetup = `
+        ${kleur.gray('$')} yarn example react-native spm`;
+  }
+
   console.log(
     dedent(`
       ${kleur.magenta(
         `${kleur.bold('Get started')} with the project`
       )}${kleur.gray(':')}
 
-        ${kleur.gray('$')} yarn${
-          config.experimentalSpm
-            ? `
-
-      ${kleur.magenta(
-        `Set up ${kleur.bold('Swift Package Manager (SwiftPM)')} for the example app (React Native 0.88+)`
-      )}${kleur.gray(':')}
-
-        ${kleur.gray('$')} yarn example react-native spm --deintegrate
-
-      Then commit the changes, so CI and fresh clones use SwiftPM.`
-            : ''
-        }
+        ${kleur.gray('$')} yarn${spmSetup}
       ${Object.entries(platforms)
         .map(
           ([script, { name, color }]) => `
@@ -92,12 +100,12 @@ export function printLocalLibNextSteps({
               `cd ${path.relative(process.cwd(), folder)} && npx nitrogen`
             )} to generate the nitro code \n`
           : '') +
-        (config.experimentalSpm
+        (config.project.spm
           ? `- Run ${kleur.blue(
               'npx react-native spm'
-            )} to install dependencies with Swift Package Manager (SwiftPM), or ${kleur.blue(
+            )} for an app that uses Swift Package Manager (SwiftPM), or ${kleur.blue(
               'pod install --project-directory=ios'
-            )} if the app uses CocoaPods\n`
+            )} for an app that uses CocoaPods\n`
           : `- Run ${kleur.blue(
               'pod install --project-directory=ios'
             )} to install dependencies with CocoaPods\n`) +

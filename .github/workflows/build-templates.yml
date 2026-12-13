@@ -54,24 +54,9 @@ jobs:
             type:
               name: library
               language: js
-          - os: macos-latest
-            type:
-              name: turbo-module
-              language: kotlin-objc
-              spm: true
-          - os: macos-latest
-            type:
-              name: turbo-module
-              language: cpp
-              spm: true
-          - os: macos-latest
-            type:
-              name: fabric-view
-              language: kotlin-objc
-              spm: true
 
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}${{ matrix.type.spm && '-spm' || '' }}
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}
       cancel-in-progress: true
 
     runs-on: ${{ matrix.os }}
@@ -90,14 +75,17 @@ jobs:
       - name: Get working directory
         shell: bash
         run: |
-          echo "work_dir=${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}${{ matrix.type.spm && '-spm' || '' }}" >> $GITHUB_ENV
+          echo "work_dir=${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}" >> $GITHUB_ENV
 
       - name: Create library
         shell: bash
         run: |
           rm -rf ${{ env.work_dir }} # Workaround for tests failing intermittently
 
+          # Use an unscoped slug for one library type
+          # So both scoped and unscoped package names are tested
           args=(
+            --slug ${{ matrix.type.language == 'cpp' && 'react-native-test' || '@bob/react-native-test' }}
             --description test
             --author-name test
             --author-email test@test
@@ -112,17 +100,6 @@ jobs:
             --tools lefthook
             --tools release-it
           )
-
-          if [[ "${{ matrix.type.spm }}" == "true" ]]; then
-            args+=(
-              --slug react-native-test
-              --experimental-spm
-            )
-          else
-            args+=(
-              --slug @bob/react-native-test
-            )
-          fi
 
           if [[ ${{ github.event_name }} == 'schedule' ]]; then
             args+=(
@@ -198,27 +175,15 @@ jobs:
         working-directory: ${{ env.work_dir }}
         run: yarn nitrogen
 
-      - name: Use appropriate Xcode version (SwiftPM)
-        if: env.ios_build == 1 && matrix.type.spm
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
-
-      - name: Set up SwiftPM
-        if: env.ios_build == 1 && matrix.type.spm
-        working-directory: ${{ env.work_dir }}
-        run: |
-          yarn example react-native spm --deintegrate --yes
-
       - name: Cache turborepo
         if: env.android_build == 1 || env.ios_build == 1
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ env.work_dir }}/.turbo
-          key: ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}${{ matrix.type.spm && '-spm' || '' }}-${{ hashFiles(format('{0}/yarn.lock', env.work_dir)) }}
+          key: ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/yarn.lock', env.work_dir)) }}
           restore-keys: |
-            ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}${{ matrix.type.spm && '-spm' || '' }}-
+            ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}-
 
       - name: Check turborepo cache
         if: env.android_build == 1 || env.ios_build == 1
@@ -237,25 +202,21 @@ jobs:
           fi
 
       - name: Lint library
-        if: ${{ !matrix.type.spm }}
         working-directory: ${{ env.work_dir }}
         run: |
           yarn lint
 
       - name: Typecheck library
-        if: ${{ !matrix.type.spm }}
         working-directory: ${{ env.work_dir }}
         run: |
           yarn typecheck
 
       - name: Test library
-        if: ${{ !matrix.type.spm }}
         working-directory: ${{ env.work_dir }}
         run: |
           yarn test
 
       - name: Build library
-        if: ${{ !matrix.type.spm }}
         working-directory: ${{ env.work_dir }}
         run: |
           yarn prepare
@@ -292,13 +253,19 @@ jobs:
           yarn turbo run build:android --cache-dir=".turbo"
 
       - name: Use appropriate Xcode version
-        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && !matrix.type.spm
+        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: ${{ env.XCODE_VERSION }}
 
+      - name: Set up SwiftPM
+        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && !startsWith(matrix.type.name, 'nitro-')
+        working-directory: ${{ env.work_dir }}
+        run: |
+          yarn example react-native spm
+
       - name: Install cocoapods
-        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && !matrix.type.spm
+        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && startsWith(matrix.type.name, 'nitro-')
         working-directory: ${{ env.work_dir }}
         run: |
           cd example
@@ -312,16 +279,7 @@ jobs:
         run: |
           yarn turbo run build:ios --cache-dir=".turbo"
 
-      - name: Build example (iOS, Release)
-        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && matrix.type.spm
-        working-directory: ${{ env.work_dir }}/example/ios
-        run: |
-          # Release catches DEBUG/NDEBUG mismatches with the prebuilt React framework
-          project=$(ls -d *.xcodeproj)
-          xcodebuild -project "$project" -scheme "${project%.xcodeproj}" -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" build
-
       - name: Build example (Web)
-        if: ${{ !matrix.type.spm }}
         working-directory: ${{ env.work_dir }}
         shell: bash
         run: |

@@ -1,4 +1,5 @@
 // swift-tools-version: 6.0
+import Foundation
 import PackageDescription
 
 let package = Package(
@@ -21,19 +22,27 @@ let package = Package(
                 .product(name: "ReactAppHeaders", package: "React-GeneratedCode"),
             ],
             path: ".",
-            // SwiftPM scans the whole path for resources, even outside `sources`
-            // Without this, the example app in the library's repo fails with "multiple resources named ..."
-            exclude: ["example", "node_modules"],
+            // FIXME: SwiftPM scans for resources outside `sources` too.
+            // Exclude these folders to prevent "multiple resources named ..." in the example app.
+            // Skip missing folders to avoid warnings. The published package omits both folders.
+            exclude: ["example", "node_modules"].filter {
+                FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\($0)")
+            },
 <% if (project.cpp) { -%>
             sources: ["ios", "cpp"],
 <% } else { -%>
             sources: ["ios"],
 <% } -%>
-            publicHeadersPath: "ios",
+            // FIXME: Use an existing folder in place of SwiftPM's default `include` folder.
+            // With `ios`, SwiftPM picks the header named after the target as the umbrella header.
+            // SwiftPM rejects subfolders next to that header.
+            // Only the library's sources use these headers, as with `private_header_files` in the podspec.
+            publicHeadersPath: ".",
             cxxSettings: [
 <% if (project.cpp) { -%>
                 .headerSearchPath("cpp"),
 <% } -%>
+                // Match the prebuilt React framework's defines so Release builds link.
                 .define("DEBUG", .when(configuration: .debug)),
                 .define("NDEBUG", .when(configuration: .release)),
             ]

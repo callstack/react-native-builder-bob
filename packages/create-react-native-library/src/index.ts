@@ -11,11 +11,7 @@ import { alignDependencyVersionsWithExampleApp } from './exampleApp/dependencies
 import generateExampleApp from './exampleApp/generateExampleApp.ts';
 import { printLocalLibNextSteps, printNonLocalLibNextSteps } from './inform.ts';
 import { prompt } from './prompt.ts';
-import {
-  applyTemplates,
-  generateTemplateConfiguration,
-  getExperimentalSpmUnsupportedReason,
-} from './template.ts';
+import { applyTemplates, generateTemplateConfiguration } from './template.ts';
 import { assertNpxExists } from './utils/assert.ts';
 import { configureTools } from './utils/configureTools.ts';
 import { createMetadata } from './utils/createMetadata.ts';
@@ -71,30 +67,22 @@ async function create() {
     answers,
   });
 
-  if (answers.experimentalSpm === true) {
-    const reason = getExperimentalSpmUnsupportedReason(answers);
-
-    if (reason != null) {
-      console.warn(
-        `${kleur.yellow('⚠')} Ignoring --experimental-spm ${reason}`
-      );
-    }
-  }
-
   const folder = path.resolve(process.cwd(), answers.directory);
 
   await fs.mkdirp(folder);
 
   const spinner = ora().start();
 
+  let needsSpmConversion = false;
+
   if (config.example != null) {
     spinner.text = 'Generating example app';
 
-    await generateExampleApp({
+    ({ needsSpmConversion } = await generateExampleApp({
       root: folder,
       reactNativeVersion: answers.reactNativeVersion,
       config,
-    });
+    }));
   } else {
     if (answers.reactNativeVersion) {
       console.warn(
@@ -200,7 +188,7 @@ async function create() {
 
     printSuccessMessage();
 
-    printNonLocalLibNextSteps(config);
+    printNonLocalLibNextSteps(config, needsSpmConversion);
   }
 }
 

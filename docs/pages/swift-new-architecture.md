@@ -4,6 +4,20 @@ title: Swift with Turbo Modules and Fabric
 
 For Turbo Modules and Fabric views, React Native expects the iOS entry point to stay in Objective-C. If you want to use Swift, you need to create a separate Swift class for the implementation and update our Objective-C code to act as a thin wrapper that forwards calls to the Swift implementation.
 
+## Using CocoaPods instead of Swift Package Manager
+
+Swift Package Manager (SwiftPM) requires separate targets for Swift and Objective-C sources. So a library with Swift files needs to use CocoaPods instead. Before adding Swift files:
+
+1. Delete `Package.swift` and remove the `swiftpmConfig` field from `package.json`.
+2. If `example/ios/<Name>Example.xcodeproj/.spm-injected.json` exists, the example app uses SwiftPM. Run these commands to switch it to CocoaPods:
+
+   ```sh
+   yarn example react-native spm deinit
+   cd example/ios && bundle install && bundle exec pod install
+   ```
+
+   These steps remove `.spm-injected.json`. The generated CI workflow then installs the pods, and the steps in `CONTRIBUTING.md` still apply.
+
 ## Calling Swift from Objective-C
 
 Swift can be called from Objective-C as long as the API is Objective-C compatible:

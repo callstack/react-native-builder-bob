@@ -18,7 +18,7 @@ module.exports = {
 <% } else if (example === 'vanilla') { -%>
   project: {
     ios: {
-      automaticPodsInstallation: <%- experimentalSpm ? 'false' : 'true' %>,
+      automaticPodsInstallation: true,
     },
   },
 <% } -%>

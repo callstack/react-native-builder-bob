@@ -6,18 +6,20 @@
     "build:android": {
       "env": ["ANDROID_HOME"],
       "inputs": [
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/react-native.config.js",
+        "$TURBO_ROOT$/nitro.json",
+        "$TURBO_ROOT$/android",
+        "!$TURBO_ROOT$/android/.gradle",
+        "!$TURBO_ROOT$/android/build",
+        "$TURBO_ROOT$/cpp",
+        "$TURBO_ROOT$/src/**",
         "package.json",
         "react-native.config.js",
-        "nitro.json",
         "android",
+        "!android/.gradle",
         "!android/build",
-        "cpp",
-        "src/**",
-        "example/package.json",
-        "example/android",
-        "!example/android/.gradle",
-        "!example/android/build",
-        "!example/android/app/build"
+        "!android/app/build"
       ],
       "outputs": []
     },
@@ -28,17 +30,18 @@
         "RCT_USE_PREBUILT_RNCORE"
       ],
       "inputs": [
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/*.podspec",
+        "$TURBO_ROOT$/Package.swift",
+        "$TURBO_ROOT$/nitro.json",
+        "$TURBO_ROOT$/ios",
+        "$TURBO_ROOT$/cpp",
+        "$TURBO_ROOT$/src/**",
         "package.json",
-        "*.podspec",
-        "Package.swift",
-        "nitro.json",
+        "react-native.config.js",
         "ios",
-        "cpp",
-        "src/**",
-        "example/package.json",
-        "example/ios",
-        "!example/ios/build",
-        "!example/ios/Pods"
+        "!ios/build",
+        "!ios/Pods"
       ],
       "outputs": []
     }

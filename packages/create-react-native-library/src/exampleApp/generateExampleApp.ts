@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import dedent from 'dedent';
 import fs from 'fs-extra';
 import { getLatestVersion } from 'get-latest-version';
@@ -242,6 +243,39 @@ export default async function generateExampleApp({
     },
   });
 
+  let needsSpmConversion = config.example === 'vanilla' && config.project.spm;
+
+  if (needsSpmConversion && process.platform === 'darwin') {
+    // Converting the app to Swift Package Manager needs its dependencies installed.
+    // They are removed afterwards, since `yarn` in the root installs them again,
+    // together with the library which isn't part of the app yet.
+    // The generated `ios/build` is removed as well, since it lists the old dependencies,
+    // and `yarn example react-native spm` generates it again with the final ones.
+    try {
+      await spawn('npm', ['install', '--no-audit', '--no-fund'], {
+        cwd: directory,
+      });
+
+      await spawn('npx', ['react-native', 'spm', 'add', '--deintegrate'], {
+        cwd: directory,
+      });
+
+      needsSpmConversion = false;
+    } catch (e) {
+      console.warn(
+        `${kleur.yellow(
+          '⚠'
+        )} Could not set up Swift Package Manager (SwiftPM) for the example app. Setup requires CocoaPods (\`pod\`) on PATH.\n${kleur.dim(
+          stripVTControlCharacters(e instanceof Error ? e.message : String(e))
+        )}`
+      );
+    } finally {
+      await fs.remove(path.join(directory, 'node_modules'));
+      await fs.remove(path.join(directory, 'package-lock.json'));
+      await fs.remove(path.join(directory, 'ios', 'build'));
+    }
+  }
+
   // Remove unnecessary files and folders
   for (const file of FILES_TO_DELETE) {
     await fs.remove(path.join(directory, file));
@@ -284,17 +318,14 @@ export default async function generateExampleApp({
   }
 
   if (config.example === 'test-app') {
-    // `react-native-test-app` doesn't bundle application by default in 'Release' mode and also `bundle` command doesn't create a directory.
-    // `mkdist` script should be removed after stable React Native major contains this fix: https://github.com/facebook/react-native/pull/45182.
+    // `react-native-test-app` doesn't bundle application by default in 'Release' mode.
 
     const androidBuild = [
-      'npm run mkdist',
       'react-native bundle --entry-file index.js --platform android --dev true --bundle-output dist/main.android.jsbundle --assets-dest dist',
       SCRIPTS_TO_ADD['build:android'],
     ].join(' && ');
 
     const iosBuild = [
-      'npm run mkdist',
       'react-native bundle --entry-file index.js --platform ios --dev true --bundle-output dist/main.ios.jsbundle --assets-dest dist',
       SCRIPTS_TO_ADD['build:ios'],
     ].join(' && ');
@@ -441,4 +472,6 @@ export default async function generateExampleApp({
         podfile
     );
   }
+
+  return { needsSpmConversion };
 }

@@ -84,27 +84,30 @@ By default, the generated library is automatically linked to the project using `
 
 This creates a symlink to the library under `node_modules` which makes autolinking work. But if you're using a monorepo or have non-standard setup, you'll need to manually set up the package to be linked to your app based on your project setup.
 
-## Swift Package Manager (experimental)
+## Swift Package Manager
 
-To also generate a `Package.swift` for React Native's experimental [Swift Package Manager (SwiftPM) support](https://reactnative.dev/blog/2026/08/11/react-native-0.87#experimental-swift-package-manager-support-for-ios), pass `--experimental-spm`:
+Generated Turbo Modules and Fabric views include a `Package.swift` for apps that use React Native's [Swift Package Manager (SwiftPM) support](https://reactnative.dev/blog/2026/08/11/react-native-0.87#experimental-swift-package-manager-support-for-ios). They include a podspec for apps that use CocoaPods.
 
-```sh
-npx create-react-native-library@latest awesome-library --experimental-spm
-```
-
-The podspec is still generated, so CocoaPods keeps working. The example app is set up for SwiftPM instead of CocoaPods. Run the following once in the root of the generated project to set it up:
+For these libraries, the example app created with Community CLI is set up to use SwiftPM instead of CocoaPods when the project is created on macOS with CocoaPods (`pod`) on PATH. Otherwise, the example app keeps using CocoaPods. To set up SwiftPM later, install the dependencies, then run this command on macOS with `pod` on PATH:
 
 ```sh
-yarn example react-native spm --deintegrate
+yarn example react-native spm add --deintegrate
 ```
 
-Then commit the changes to the example app's Xcode project, so that CI and fresh clones use SwiftPM. After a fresh clone, run `yarn example react-native spm` to regenerate the SwiftPM build files, since they aren't committed to the repository.
+Commit the changes.
+
+The repository omits the SwiftPM build files. After installing dependencies, such as when you create or clone the project, run this command before building the example app:
+
+```sh
+yarn example react-native spm
+```
 
 Limitations:
 
-- Requires React Native 0.88 or newer.
-- Nitro libraries aren't supported, since SwiftPM can't compile Swift and C++ sources in the same target.
-- Expo and react-native-test-app examples can't use SwiftPM yet.
+- Nitro libraries use `react-native-nitro-modules` 0.37, which supports CocoaPods only. They omit `Package.swift` and use CocoaPods in the example app.
+- Expo and react-native-test-app example apps use CocoaPods.
+- SwiftPM support requires React Native 0.89 or newer.
+- SwiftPM requires separate targets for Swift and Objective-C sources. Adding Swift files to a generated Turbo Module or Fabric view breaks the SwiftPM build. To switch the library to CocoaPods, see [Swift with Turbo Modules and Fabric](./swift-new-architecture.md#using-cocoapods-instead-of-swift-package-manager).
 
 ## Writing native code
 
