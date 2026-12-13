@@ -45,15 +45,34 @@ jobs:
             language: kotlin-objc
           - name: nitro-module
             language: kotlin-swift
+        ios:
+          - swiftpm
+          - cocoapods
+        exclude:
+          - os: ubuntu-latest
+            ios: swiftpm
+          - app: expo
+            ios: swiftpm
+          - type:
+              name: nitro-module
+              language: kotlin-swift
+            ios: swiftpm
         include:
           - os: macos-latest
             app: community-cli
             type:
               name: fabric-view
               language: kotlin-objc
+            ios: swiftpm
+          - os: macos-latest
+            app: community-cli
+            type:
+              name: fabric-view
+              language: kotlin-objc
+            ios: cocoapods
 
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}
       cancel-in-progress: true
 
     runs-on: ${{ matrix.os }}
@@ -140,7 +159,7 @@ jobs:
         with:
           lookup-only: true
           path: ${{ env.APP_NAME }}/.local-build-cache
-          key: ${{ runner.os }}-local-library-build-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ hashFiles('yarn.lock', 'package.json', '.github/workflows/build-local-libraries.yml', 'packages/create-react-native-library/package.json', 'packages/create-react-native-library/src/**', 'packages/create-react-native-library/templates/**') }}
+          key: ${{ runner.os }}-local-library-build-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ hashFiles('yarn.lock', 'package.json', '.github/workflows/build-local-libraries.yml', 'packages/create-react-native-library/package.json', 'packages/create-react-native-library/src/**', 'packages/create-react-native-library/templates/**') }}
 
       - name: Install JDK
         if: runner.os == 'Linux' && steps.local-build-cache.outputs.cache-hit != 'true'
@@ -199,13 +218,13 @@ jobs:
           npx expo prebuild --platform ios --non-interactive
 
       - name: Set up SwiftPM
-        if: runner.os == 'macOS' && matrix.app == 'community-cli' && matrix.type.name == 'turbo-module' && steps.local-build-cache.outputs.cache-hit != 'true'
+        if: runner.os == 'macOS' && matrix.ios == 'swiftpm' && steps.local-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.APP_NAME }}
         run: |
           npx react-native spm add --deintegrate
 
       - name: Install cocoapods
-        if: runner.os == 'macOS' && (matrix.app != 'community-cli' || matrix.type.name != 'turbo-module') && steps.local-build-cache.outputs.cache-hit != 'true'
+        if: runner.os == 'macOS' && matrix.ios == 'cocoapods' && steps.local-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.APP_NAME }}
         shell: bash
         run: |
