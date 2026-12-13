@@ -105,10 +105,10 @@ jobs:
           path: |
             ${{ env.APP_NAME }}/node_modules
             ${{ env.APP_NAME }}/package-lock.json
-          key: ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/package.json', env.APP_NAME), format('{0}/modules/**/package.json', env.APP_NAME)) }}
+          key: ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/package.json', env.APP_NAME), format('{0}/modules/**/package.json', env.APP_NAME)) }}
           restore-keys: |
-            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-
-            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-
+            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-
+            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-
 
       - name: Install dependencies of app
         if: steps.app-npm-cache.outputs.cache-hit != 'true'
