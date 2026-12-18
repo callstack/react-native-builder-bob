@@ -107,7 +107,9 @@ export function printLocalLibNextSteps({
               'pod install --project-directory=ios'
             )} if the app uses CocoaPods. If it uses Swift Package Manager (SwiftPM), run ${kleur.blue(
               'npx react-native spm'
-            )} before building in Xcode\n`
+            )} (${kleur.blue(
+              'npx expo prebuild --platform ios'
+            )} in Expo apps) before building in Xcode\n`
           : `- Run ${kleur.blue(
               'pod install --project-directory=ios'
             )} to install dependencies with CocoaPods\n`) +

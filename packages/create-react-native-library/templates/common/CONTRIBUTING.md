@@ -38,11 +38,11 @@ yarn nitrogen
 ```
 
 <% } -%>
-<% if (example === 'vanilla' && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
-If `example/ios/<%- project.name -%>Example.xcodeproj/.spm-injected.json` exists, the example app uses [Swift Package Manager (SwiftPM)](https://reactnative.dev/blog/2026/12/09/react-native-0.89#swift-package-manager-default-for-new-projects) for iOS. The repository omits the SwiftPM build files. For SwiftPM builds, run this command after cloning the project or changing native dependencies:
+<% if ((example === 'vanilla' || example === 'expo') && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
+<% if (example === 'vanilla') { -%>If `example/ios/<%- project.name -%>Example.xcodeproj/.spm-injected.json` exists, the<% } else { -%>The<% } -%> example app uses [Swift Package Manager (SwiftPM)](https://reactnative.dev/blog/2026/12/09/react-native-0.89#swift-package-manager-default-for-new-projects) for iOS. <% if (example === 'vanilla') { -%>The repository omits the SwiftPM build files. For SwiftPM builds, run<% } else { -%>Expo prebuild generates the `example/ios` folder and sets up SwiftPM. It needs CocoaPods (`pod`) on PATH. Run<% } -%> this command after cloning the project or changing native dependencies:
 
 ```sh
-yarn example react-native spm
+yarn example <%- example === 'vanilla' ? 'react-native spm' : 'expo prebuild --platform ios' %>
 ```
 
 <% } -%>
@@ -51,8 +51,8 @@ The [example app](/example/) demonstrates usage of the library. You need to run 
 It is configured to use the local version of the library, so any changes you make to the library's source code will be reflected in the example app. Changes to the library's JavaScript code will be reflected in the example app without a rebuild, but native code changes will require a rebuild of the example app.
 
 <% if (project.native) { -%>
-To edit native code, open `example/android` in Android Studio or `example/ios` in Xcode. <% if (example === 'vanilla' && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
-If the example app uses SwiftPM, open `example/ios/<%- project.name -%>Example.xcodeproj` in Xcode and look under `Package Dependencies > <%- project.swiftpmName -%>` for the Objective-C<% if (project.cpp) { -%> and C++<% } -%> files. If it uses CocoaPods, open `example/ios/<%- project.name -%>Example.xcworkspace` and look under `Pods > Development Pods > <%- project.slug -%>`.
+To edit native code, open `example/android` in Android Studio or `example/ios` in Xcode. <% if ((example === 'vanilla' || example === 'expo') && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
+<% if (example === 'vanilla') { -%>If the example app uses SwiftPM, open<% } else { -%>Open<% } -%> `example/ios/<%- project.name -%>Example.xcodeproj` in Xcode and look under `Package Dependencies > <%- project.swiftpmName -%>` for the Objective-C<% if (project.cpp) { -%> and C++<% } -%> files.<% if (example === 'vanilla') { -%> If it uses CocoaPods, open `example/ios/<%- project.name -%>Example.xcworkspace` and look under `Pods > Development Pods > <%- project.slug -%>`.<% } %>
 <% } else { -%>
 To edit the Objective-C or Swift files, open `example/ios/<%- project.name -%>Example.xcworkspace` in Xcode and look under `Pods > Development Pods > <%- project.slug -%>`.
 <% } -%>

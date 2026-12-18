@@ -47,8 +47,8 @@ const PACKAGES_TO_REMOVE = [
 ];
 
 const PACKAGES_TO_ADD_EXPO_WEB = {
-  '@expo/metro-runtime': '~58.0.14',
-  'react-native-web': '~0.21.0',
+  '@expo/metro-runtime': '~59.0.3',
+  'react-native-web': '~0.22.0',
 };
 
 async function fetchReactNativeVersion(version: string) {
@@ -81,8 +81,8 @@ async function fetchCompatibleExpoSDK(reactNativeVersion: string) {
 
   const result = await res.json();
 
-  const sdkVersion = Object.entries(result.data.sdkVersions)
-    .find(([, sdkVersionInfo]) => {
+  const version = Object.entries(result.data.sdkVersions).find(
+    ([, sdkVersionInfo]) => {
       if (
         typeof sdkVersionInfo === 'object' &&
         sdkVersionInfo != null &&
@@ -100,11 +100,13 @@ async function fetchCompatibleExpoSDK(reactNativeVersion: string) {
       }
 
       return false;
-    })?.[0]
-    // Get major SDK version (e.g. "55" from "55.0.0")
-    .split('.')[0];
+    }
+  )?.[0];
 
-  if (sdkVersion == null) {
+  // Get major SDK version (e.g. "55" from "55.0.0")
+  const sdkVersion = version?.split('.')[0];
+
+  if (version == null || sdkVersion == null) {
     throw new Error(
       `Couldn't find a compatible Expo SDK for react-native@${reactNativeVersion}`
     );
@@ -112,6 +114,7 @@ async function fetchCompatibleExpoSDK(reactNativeVersion: string) {
 
   return {
     sdkVersion,
+    beta: result.data.sdkVersions[version].beta === true,
     reactNativeVersion: matchedReactNativeVersion,
   };
 }
@@ -197,13 +200,18 @@ export default async function generateExampleApp({
       break;
     case 'expo': {
       // `npx create-expo-app example --no-install --template blank`
-      const { sdkVersion, reactNativeVersion: matchedReactNativeVersion } =
-        reactNativeVersion
-          ? await fetchCompatibleExpoSDK(reactNativeVersion)
-          : {
-              sdkVersion: SUPPORTED_EXPO_SDK_VERSION,
-              reactNativeVersion: null,
-            };
+      const {
+        sdkVersion,
+        beta,
+        reactNativeVersion: matchedReactNativeVersion,
+      } = reactNativeVersion
+        ? await fetchCompatibleExpoSDK(reactNativeVersion)
+        : {
+            sdkVersion: SUPPORTED_EXPO_SDK_VERSION,
+            // FIXME: Set to `false` once the supported SDK is stable.
+            beta: true,
+            reactNativeVersion: null,
+          };
 
       if (
         sdkVersion !== SUPPORTED_EXPO_SDK_VERSION &&
@@ -221,7 +229,9 @@ export default async function generateExampleApp({
         directory,
         '--no-install',
         '--template',
-        `blank@sdk-${sdkVersion}`,
+        // FIXME: The `sdk-*` tag of a beta SDK points to a stale template.
+        // The `next` tag points to the latest beta template instead.
+        beta ? 'blank@next' : `blank@sdk-${sdkVersion}`,
       ];
       break;
     }
@@ -245,10 +255,12 @@ export default async function generateExampleApp({
     },
   });
 
+  const supportsSwiftPM =
+    config.project.moduleConfig === 'turbo-modules' ||
+    config.project.viewConfig === 'fabric-view';
+
   let spmState: ExampleSpmState =
-    config.example === 'vanilla' &&
-    (config.project.moduleConfig === 'turbo-modules' ||
-      config.project.viewConfig === 'fabric-view')
+    config.example === 'vanilla' && supportsSwiftPM
       ? 'needs-conversion'
       : 'none';
 
@@ -310,7 +322,11 @@ export default async function generateExampleApp({
   const SCRIPTS_TO_ADD =
     config.example === 'expo'
       ? {
-          'build:ios': `xcodebuild ONLY_ACTIVE_ARCH=YES -workspace ios/${config.project.name}Example.xcworkspace -UseNewBuildSystem=YES -scheme ${config.project.name}Example -configuration Debug -sdk iphonesimulator -derivedDataPath ios/build -quiet`,
+          'build:ios': `xcodebuild ONLY_ACTIVE_ARCH=YES ${
+            supportsSwiftPM
+              ? `-project ios/${config.project.name}Example.xcodeproj`
+              : `-workspace ios/${config.project.name}Example.xcworkspace`
+          } -UseNewBuildSystem=YES -scheme ${config.project.name}Example -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build -quiet`,
           'build:android':
             'cd android && ./gradlew assembleDebug -DtestBuildType=debug -Dorg.gradle.jvmargs=-Xmx4g',
         }
@@ -380,6 +396,7 @@ export default async function generateExampleApp({
   Object.assign(devDependencies, PACKAGES_TO_ADD_DEV);
 
   if (config.example === 'expo') {
+    const expoVersion: string = dependencies.expo;
     const sdkVersion: string = dependencies.expo
       .split('.')[0]
       .replace(/[^\d]/, '');
@@ -388,7 +405,7 @@ export default async function generateExampleApp({
 
     try {
       const res = await fetch(
-        `https://raw.githubusercontent.com/expo/expo/sdk-${sdkVersion}/packages/expo/bundledNativeModules.json`
+        `https://unpkg.com/expo@${expoVersion}/bundledNativeModules.json`
       );
 
       if (!res.ok) {
@@ -449,6 +466,7 @@ export default async function generateExampleApp({
     app.expo.android.package = `${config.project.package}.example`;
     app.expo.ios = app.expo.ios ?? {};
     app.expo.ios.bundleIdentifier = `${config.project.package}.example`;
+    app.expo.ios.useCocoaPods = !supportsSwiftPM;
 
     await fs.writeJSON(path.join(directory, 'app.json'), app, {
       spaces: 2,

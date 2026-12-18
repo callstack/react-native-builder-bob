@@ -102,10 +102,16 @@ The repository omits the SwiftPM build files. After installing dependencies, suc
 yarn example react-native spm
 ```
 
+The Expo example app uses SwiftPM through `ios.useCocoaPods: false` in `example/app.json`, which needs Expo SDK 59 or newer. Expo prebuild sets up SwiftPM when it generates the `example/ios` folder. It needs `pod` on PATH:
+
+```sh
+yarn example expo prebuild --platform ios
+```
+
 Limitations:
 
 - Nitro libraries use `react-native-nitro-modules` 0.37, which supports CocoaPods only. They omit `Package.swift` and use CocoaPods in the example app.
-- Expo and react-native-test-app example apps use CocoaPods.
+- react-native-test-app example apps use CocoaPods.
 - SwiftPM support requires React Native 0.89 or newer.
 - Apps that use React Native's remote package mode (`RN_SPM_REMOTE_URL`) can't resolve the library. This is a React Native limitation. React Native gives a `Package.swift` shipped in an npm package no way to reference React Native that works in both local and remote mode. The generated `Package.swift` uses the app's local `xcframeworks` package, which these apps don't have.
 - SwiftPM requires separate targets for Swift and Objective-C sources. Adding Swift files to a generated Turbo Module or Fabric view breaks the SwiftPM build. To switch the library to CocoaPods, see [Swift with Turbo Modules and Fabric](./swift-new-architecture.md#using-cocoapods-instead-of-swift-package-manager).

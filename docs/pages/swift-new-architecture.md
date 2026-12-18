@@ -18,6 +18,8 @@ Swift Package Manager (SwiftPM) requires separate targets for Swift and Objectiv
 
    These steps remove `.spm-injected.json`. The generated CI workflow then installs the pods, and the steps in `CONTRIBUTING.md` still apply.
 
+3. If the example app uses Expo, set `expo.ios.useCocoaPods` to `true` in `example/app.json`. In the `build:ios` script in `example/package.json`, replace `-project ios/<Name>Example.xcodeproj` with `-workspace ios/<Name>Example.xcworkspace`.
+
 This also affects apps that use the library. Apps that use SwiftPM, the default for new apps in React Native 0.89, can't build a library without `Package.swift`:
 
 - If the library has no Swift files, React Native stops with an error that `Package.swift` is missing. The app can generate one with `npx react-native spm scaffold` and keep it with `patch-package`, or use CocoaPods.
