@@ -180,7 +180,7 @@ jobs:
         if: env.turbo_cache_hit != 1
         run: |
           yarn example expo prebuild --platform ios
-<% } else { -%>
+<% } else if (example === 'vanilla' && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
       - name: Install iOS dependencies
         if: env.turbo_cache_hit != 1
         run: |
@@ -191,6 +191,13 @@ jobs:
             bundle install
             bundle exec pod install --project-directory=ios
           fi
+<% } else { -%>
+      - name: Install cocoapods
+        if: env.turbo_cache_hit != 1
+        run: |
+          cd example
+          bundle install
+          bundle exec pod install --project-directory=ios
 <% } -%>
 
       - name: Build example for iOS

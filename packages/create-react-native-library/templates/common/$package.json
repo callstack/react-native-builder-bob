@@ -124,7 +124,7 @@
         }
       ]
     ]
-<% if (project.spm) { -%>
+<% if (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view') { -%>
   },
   "codegenConfig": {
     "name": "<%- project.name -%><%- project.viewConfig !== null ? 'View': '' -%>Spec",
@@ -144,7 +144,7 @@
     }
   },
   "swiftpmConfig": {
-    "name": "<%- project.name -%>"
+    "name": "<%- project.swiftpmName -%>"
 <% } -%>
   }
 }

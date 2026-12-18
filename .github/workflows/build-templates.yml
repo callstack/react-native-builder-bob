@@ -187,7 +187,7 @@ jobs:
           fi
 
       - name: Move example app to CocoaPods
-        if: env.ios_build == 1 && matrix.ios == 'cocoapods'
+        if: env.ios_build == 1 && matrix.ios == 'cocoapods' && (matrix.type.name == 'turbo-module' || matrix.type.name == 'fabric-view')
         working-directory: ${{ env.work_dir }}
         run: |
           yarn example react-native spm deinit

@@ -1,11 +1,12 @@
 import path from 'node:path';
 import dedent from 'dedent';
 import kleur from 'kleur';
+import type { ExampleSpmState } from './exampleApp/generateExampleApp.ts';
 import type { TemplateConfiguration } from './template.ts';
 
 export function printNonLocalLibNextSteps(
   config: TemplateConfiguration,
-  needsSpmConversion: boolean
+  spmState: ExampleSpmState
 ) {
   const platforms = {
     ios: { name: 'iOS', color: 'cyan' },
@@ -17,7 +18,7 @@ export function printNonLocalLibNextSteps(
 
   let spmSetup = '';
 
-  if (needsSpmConversion) {
+  if (spmState === 'needs-conversion') {
     spmSetup = `
 
       ${kleur.magenta(
@@ -27,7 +28,7 @@ export function printNonLocalLibNextSteps(
         ${kleur.gray('$')} yarn example react-native spm add --deintegrate
 
       Make sure CocoaPods (\`pod\`) is on PATH before running the command. Commit the changes so CI and fresh clones use SwiftPM.`;
-  } else if (config.example === 'vanilla' && config.project.spm) {
+  } else if (spmState === 'converted') {
     spmSetup = `
         ${kleur.gray('$')} yarn example react-native spm`;
   }
@@ -100,12 +101,13 @@ export function printLocalLibNextSteps({
               `cd ${path.relative(process.cwd(), folder)} && npx nitrogen`
             )} to generate the nitro code \n`
           : '') +
-        (config.project.spm
+        (config.project.moduleConfig === 'turbo-modules' ||
+        config.project.viewConfig === 'fabric-view'
           ? `- Run ${kleur.blue(
-              'npx react-native spm'
-            )} for an app that uses Swift Package Manager (SwiftPM), or ${kleur.blue(
               'pod install --project-directory=ios'
-            )} for an app that uses CocoaPods\n`
+            )} if the app uses CocoaPods. If it uses Swift Package Manager (SwiftPM), run ${kleur.blue(
+              'npx react-native spm'
+            )} before building in Xcode\n`
           : `- Run ${kleur.blue(
               'pod install --project-directory=ios'
             )} to install dependencies with CocoaPods\n`) +

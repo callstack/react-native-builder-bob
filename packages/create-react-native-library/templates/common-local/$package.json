@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": <%- JSON.stringify(project.description) %>,
   "main": "src/index",
-<% if (project.spm) { -%>
+<% if (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view') { -%>
   "codegenConfig": {
     "name": "<%- project.name -%><%- project.viewConfig !== null ? 'View': '' -%>Spec",
     "type": <%- project.viewConfig !== null ? '"all"': '"modules"' %>,
@@ -22,7 +22,7 @@
     }
   },
   "swiftpmConfig": {
-    "name": "<%- project.name -%>"
+    "name": "<%- project.swiftpmName -%>"
   },
 <% } -%>
   "author": "<%- author.name -%> <<%- author.email -%>> (<%- author.url -%>)",

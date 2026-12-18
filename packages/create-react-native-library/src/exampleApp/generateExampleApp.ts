@@ -14,6 +14,8 @@ import type { TemplateConfiguration } from '../template.ts';
 import sortObjectKeys from '../utils/sortObjectKeys.ts';
 import { spawn } from '../utils/spawn.ts';
 
+export type ExampleSpmState = 'converted' | 'needs-conversion' | 'none';
+
 const FILES_TO_DELETE = [
   '__tests__',
   '.buckconfig',
@@ -243,9 +245,14 @@ export default async function generateExampleApp({
     },
   });
 
-  let needsSpmConversion = config.example === 'vanilla' && config.project.spm;
+  let spmState: ExampleSpmState =
+    config.example === 'vanilla' &&
+    (config.project.moduleConfig === 'turbo-modules' ||
+      config.project.viewConfig === 'fabric-view')
+      ? 'needs-conversion'
+      : 'none';
 
-  if (needsSpmConversion && process.platform === 'darwin') {
+  if (spmState === 'needs-conversion' && process.platform === 'darwin') {
     // Converting the app to Swift Package Manager needs its dependencies installed.
     // They are removed afterwards, since `yarn` in the root installs them again,
     // together with the library which isn't part of the app yet.
@@ -260,7 +267,7 @@ export default async function generateExampleApp({
         cwd: directory,
       });
 
-      needsSpmConversion = false;
+      spmState = 'converted';
     } catch (e) {
       console.warn(
         `${kleur.yellow(
@@ -473,5 +480,5 @@ export default async function generateExampleApp({
     );
   }
 
-  return { needsSpmConversion };
+  return { spmState };
 }

@@ -18,6 +18,11 @@ Swift Package Manager (SwiftPM) requires separate targets for Swift and Objectiv
 
    These steps remove `.spm-injected.json`. The generated CI workflow then installs the pods, and the steps in `CONTRIBUTING.md` still apply.
 
+This also affects apps that use the library. Apps that use SwiftPM, the default for new apps in React Native 0.89, can't build a library without `Package.swift`:
+
+- If the library has no Swift files, React Native stops with an error that `Package.swift` is missing. The app can generate one with `npx react-native spm scaffold` and keep it with `patch-package`, or use CocoaPods.
+- If the library has Swift files, React Native stops with an error that the library has mixed Swift and Objective-C sources. `npx react-native spm scaffold` can't generate a `Package.swift` for it, so the app needs to use CocoaPods.
+
 ## Calling Swift from Objective-C
 
 Swift can be called from Objective-C as long as the API is Objective-C compatible:

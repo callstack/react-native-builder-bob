@@ -27,7 +27,7 @@ export type TemplateConfiguration = {
     native: boolean;
     cpp: boolean;
     swift: boolean;
-    spm: boolean;
+    swiftpmName: string;
     viewConfig: ViewConfig;
     moduleConfig: ModuleConfig;
     sourceCondition: string;
@@ -192,20 +192,21 @@ export function generateTemplateConfiguration({
     .replace(/[^a-z0-9]/g, '')
     .toLowerCase()}`;
 
+  const name =
+    /^[A-Z]/.test(basename) && /^[a-z0-9]+$/i.test(basename)
+      ? // If the project name is already in PascalCase, use it as-is
+        basename
+      : // Otherwise, convert it to PascalCase and remove any non-alphanumeric characters
+        toPascalCase(project);
+
+  const scope = /^@([^/]+)\//.exec(slug)?.[1];
+
   return {
     versions,
     project: {
       slug,
       description: answers.description,
-      name:
-        /^[A-Z]/.test(basename) && /^[a-z0-9]+$/i.test(basename)
-          ? // If the project name is already in PascalCase, use it as-is
-            basename
-          : // Otherwise, convert it to PascalCase and remove any non-alphanumeric characters
-            project
-              .split(/[^a-z0-9]+/)
-              .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
-              .join(''),
+      name,
       package: pack,
       package_dir: pack.replace(/\./g, path.sep),
       package_cpp: pack.replace(/\./g, '_'),
@@ -213,7 +214,8 @@ export function generateTemplateConfiguration({
       native: languages !== 'js',
       cpp: languages === 'cpp',
       swift: languages === 'kotlin-swift',
-      spm: type === 'turbo-module' || type === 'fabric-view',
+      // Include the scope so `@acme/ios` doesn't collide with React Native's `ios` package
+      swiftpmName: scope ? `${toPascalCase(scope)}${name}` : name,
       viewConfig: getViewConfig(type),
       moduleConfig: getModuleConfig(type),
       sourceCondition,
@@ -228,6 +230,13 @@ export function generateTemplateConfiguration({
     tools: answers.tools ?? [],
     year: new Date().getFullYear(),
   };
+}
+
+function toPascalCase(value: string) {
+  return value
+    .split(/[^a-z0-9]+/)
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+    .join('');
 }
 
 function getModuleConfig(projectType: ProjectType): ModuleConfig {
@@ -264,7 +273,10 @@ export async function applyTemplates(
 ) {
   const { local } = answers;
 
-  if (config.project.spm) {
+  if (
+    config.project.moduleConfig === 'turbo-modules' ||
+    config.project.viewConfig === 'fabric-view'
+  ) {
     await applyTemplate(config, SPM_FILES, folder);
   }
 

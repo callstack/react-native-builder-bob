@@ -8,7 +8,9 @@ import {
   FALLBACK_NITRO_MODULES_VERSION,
 } from './constants.ts';
 import { alignDependencyVersionsWithExampleApp } from './exampleApp/dependencies.ts';
-import generateExampleApp from './exampleApp/generateExampleApp.ts';
+import generateExampleApp, {
+  type ExampleSpmState,
+} from './exampleApp/generateExampleApp.ts';
 import { printLocalLibNextSteps, printNonLocalLibNextSteps } from './inform.ts';
 import { prompt } from './prompt.ts';
 import { applyTemplates, generateTemplateConfiguration } from './template.ts';
@@ -73,12 +75,12 @@ async function create() {
 
   const spinner = ora().start();
 
-  let needsSpmConversion = false;
+  let spmState: ExampleSpmState = 'none';
 
   if (config.example != null) {
     spinner.text = 'Generating example app';
 
-    ({ needsSpmConversion } = await generateExampleApp({
+    ({ spmState } = await generateExampleApp({
       root: folder,
       reactNativeVersion: answers.reactNativeVersion,
       config,
@@ -188,7 +190,7 @@ async function create() {
 
     printSuccessMessage();
 
-    printNonLocalLibNextSteps(config, needsSpmConversion);
+    printNonLocalLibNextSteps(config, spmState);
   }
 }
 

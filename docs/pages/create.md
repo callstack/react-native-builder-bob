@@ -86,7 +86,7 @@ This creates a symlink to the library under `node_modules` which makes autolinki
 
 ## Swift Package Manager
 
-Generated Turbo Modules and Fabric views include a `Package.swift` for apps that use React Native's [Swift Package Manager (SwiftPM) support](https://reactnative.dev/blog/2026/08/11/react-native-0.87#experimental-swift-package-manager-support-for-ios). They include a podspec for apps that use CocoaPods.
+Generated Turbo Modules and Fabric views include a `Package.swift` for apps that use React Native's [Swift Package Manager (SwiftPM) support](https://reactnative.dev/blog/2026/12/09/react-native-0.89#swift-package-manager-default-for-new-projects). They include a podspec for apps that use CocoaPods.
 
 For these libraries, the example app created with Community CLI is set up to use SwiftPM instead of CocoaPods when the project is created on macOS with CocoaPods (`pod`) on PATH. Otherwise, the example app keeps using CocoaPods. To set up SwiftPM later, install the dependencies, then run this command on macOS with `pod` on PATH:
 
@@ -107,6 +107,7 @@ Limitations:
 - Nitro libraries use `react-native-nitro-modules` 0.37, which supports CocoaPods only. They omit `Package.swift` and use CocoaPods in the example app.
 - Expo and react-native-test-app example apps use CocoaPods.
 - SwiftPM support requires React Native 0.89 or newer.
+- Apps that use React Native's remote package mode (`RN_SPM_REMOTE_URL`) can't resolve the library. This is a React Native limitation. React Native gives a `Package.swift` shipped in an npm package no way to reference React Native that works in both local and remote mode. The generated `Package.swift` uses the app's local `xcframeworks` package, which these apps don't have.
 - SwiftPM requires separate targets for Swift and Objective-C sources. Adding Swift files to a generated Turbo Module or Fabric view breaks the SwiftPM build. To switch the library to CocoaPods, see [Swift with Turbo Modules and Fabric](./swift-new-architecture.md#using-cocoapods-instead-of-swift-package-manager).
 
 ## Writing native code
