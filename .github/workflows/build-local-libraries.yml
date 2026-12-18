@@ -237,3 +237,11 @@ jobs:
         with:
           path: ${{ env.APP_NAME }}/.local-build-cache
           key: ${{ steps.local-build-cache.outputs.cache-primary-key }}
+
+  result:
+    name: Build local libraries
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.build.result }}" = success

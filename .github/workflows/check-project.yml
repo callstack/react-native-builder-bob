@@ -48,3 +48,13 @@ jobs:
 
       - name: Test
         run: yarn test
+
+  result:
+    name: Check project
+    needs: [check-project, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          test "${{ needs.check-project.result }}" = success
+          test "${{ needs.test.result }}" = success
