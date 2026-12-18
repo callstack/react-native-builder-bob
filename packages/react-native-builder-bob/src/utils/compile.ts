@@ -279,7 +279,7 @@ export default async function compile({
         continue;
       }
 
-      if (name.startsWith('exports') && value && !/^\.\//.test(value)) {
+      if (name.startsWith('exports') && value && !value.startsWith('./')) {
         report.error(
           `The ${kleur.blue(name)} field in ${kleur.blue(
             `package.json`

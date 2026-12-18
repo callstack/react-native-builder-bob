@@ -1,9 +1,11 @@
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { readFile } from 'fs-extra';
-import mockFs from 'mock-fs';
+import { mkdtemp, outputFile, readFile, remove, writeJSON } from 'fs-extra';
 import { stdin } from 'mock-stdin';
 import { init } from '../init.ts';
+import { spawn } from '../utils/spawn.ts';
 
 vi.mock('../../package.json', () => ({
   default: {
@@ -14,7 +16,8 @@ vi.mock('../../package.json', () => ({
 
 let io: ReturnType<typeof stdin> | undefined;
 
-const root = '/path/to/library';
+const cwd = process.cwd();
+let root: string;
 
 const enter = '\x0D';
 
@@ -32,7 +35,7 @@ const waitFor = async (callback: () => void) => {
       } catch (error) {
         if (timeout <= 0) {
           clearInterval(intervalId);
-          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+          // oxlint-disable-next-line typescript/prefer-promise-reject-errors
           reject(error);
         }
 
@@ -42,29 +45,27 @@ const waitFor = async (callback: () => void) => {
   });
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   io = stdin();
 
-  mockFs({
-    [root]: {
-      'package.json': JSON.stringify({
-        name: 'library',
-        version: '1.0.0',
-      }),
-      src: {
-        'index.ts': "export default 'hello world';",
-      },
-    },
+  root = await mkdtemp(join(tmpdir(), 'bob-init-'));
+
+  await writeJSON(join(root, 'package.json'), {
+    name: 'library',
+    version: '1.0.0',
   });
+
+  await outputFile(join(root, 'src/index.ts'), "export default 'hello world';");
 });
 
-afterEach(() => {
+afterEach(async () => {
   io?.restore();
-  mockFs.restore();
   vi.restoreAllMocks();
+  process.chdir(cwd);
+  await remove(root);
 });
 
-test('initializes the configuration', async () => {
+const initialize = async () => {
   const writeMock = vi
     .spyOn(process.stdout, 'write')
     .mockImplementation(() => true);
@@ -124,8 +125,26 @@ test('initializes the configuration', async () => {
   expect(writeMock).toHaveBeenLastCalledWith(
     expect.stringMatching('configured successfully!')
   );
+};
 
-  expect(await readFile(join(root, 'package.json'), 'utf8')).toMatchSnapshot();
+test('initializes the configuration', async () => {
+  await initialize();
 
-  expect(await readFile(join(root, 'tsconfig.json'), 'utf8')).toMatchSnapshot();
+  expect(await readFile(join(root, 'package.json'), 'utf8')).toMatchSnapshot(
+    'package.json'
+  );
+
+  expect(await readFile(join(root, 'tsconfig.json'), 'utf8')).toMatchSnapshot(
+    'tsconfig.json'
+  );
+});
+
+test('type checks the project with the generated TypeScript configuration', async () => {
+  await initialize();
+
+  const tsc = fileURLToPath(
+    new URL('bin/tsc', import.meta.resolve('typescript/package.json'))
+  );
+
+  await expect(spawn(tsc, ['--noEmit'], { cwd: root })).resolves.toBe('');
 });

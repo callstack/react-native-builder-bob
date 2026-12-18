@@ -52,7 +52,7 @@
     "kleur": "^4.1.5",
     "ora": "^9.4.1",
     "pigment": "^0.4.5",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "validate-npm-package-name": "^8.0.0"
   },
   "devDependencies": {

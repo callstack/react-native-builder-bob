@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`initializes the configuration 1`] = `
+exports[`initializes the configuration > package.json 1`] = `
 "{
   "name": "library",
   "version": "1.0.0",
@@ -47,7 +47,7 @@ exports[`initializes the configuration 1`] = `
 "
 `;
 
-exports[`initializes the configuration 2`] = `
+exports[`initializes the configuration > tsconfig.json 1`] = `
 "{
   "compilerOptions": {
     "rootDir": ".",
@@ -63,8 +63,6 @@ exports[`initializes the configuration 2`] = `
     "moduleResolution": "bundler",
     "noFallthroughCasesInSwitch": true,
     "noImplicitReturns": true,
-    "noImplicitUseStrict": false,
-    "noStrictGenericChecks": false,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

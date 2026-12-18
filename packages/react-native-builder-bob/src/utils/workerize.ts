@@ -77,7 +77,7 @@ export const run = async <T extends Target>(
 };
 
 if (!isMainThread) {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const { target, data } = workerData as WorkerData<Target>;
 
   const report: Report = {

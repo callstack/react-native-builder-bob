@@ -317,9 +317,9 @@ export default async function generateExampleApp({
   }
 
   PACKAGES_TO_REMOVE.forEach((name) => {
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+    // oxlint-disable-next-line typescript/no-dynamic-delete
     delete devDependencies[name];
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+    // oxlint-disable-next-line typescript/no-dynamic-delete
     delete dependencies[name];
   });
 

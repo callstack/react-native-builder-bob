@@ -1,7 +1,7 @@
+import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import fs from 'fs-extra';
-import mockfs from 'mock-fs';
 import { removeCodegenAppLevelCode } from './removeCodegenAppLevelCode.ts';
 
 const mockPackageJson = {
@@ -13,86 +13,50 @@ const mockPackageJson = {
   },
 };
 
-const mockProjectPath = path.resolve(import.meta.dirname, 'mockProject');
+const outputDirs = Object.values(mockPackageJson.codegenConfig.outputDir);
 
-describe('patchCodegenAndroidPackage', () => {
-  beforeEach(() => {
-    mockfs({
-      [mockProjectPath]: {
-        'package.json': JSON.stringify(mockPackageJson),
-        ios: {
-          generated: {
-            'RCTAppDependencyProvider.h': '',
-            'RCTAppDependencyProvider.mm': '',
-            'RCTModulesConformingToProtocolsProvider.h': '',
-            'RCTModulesConformingToProtocolsProvider.mm': '',
-            'RCTThirdPartyComponentsProvider.h': '',
-            'RCTThirdPartyComponentsProvider.mm': '',
-            'ReactAppDependencyProvider.podspec': '',
-          },
-        },
-        android: {
-          generated: {
-            'RCTAppDependencyProvider.h': '',
-            'RCTAppDependencyProvider.mm': '',
-            'RCTModulesConformingToProtocolsProvider.h': '',
-            'RCTModulesConformingToProtocolsProvider.mm': '',
-            'RCTThirdPartyComponentsProvider.h': '',
-            'RCTThirdPartyComponentsProvider.mm': '',
-            'ReactAppDependencyProvider.podspec': '',
-          },
-        },
-      },
-    });
+describe('removeCodegenAppLevelCode', () => {
+  let projectPath: string;
+
+  beforeEach(async () => {
+    projectPath = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-codegen-'));
   });
 
-  afterEach(() => {
-    mockfs.restore();
+  afterEach(async () => {
+    await fs.remove(projectPath);
   });
 
-  test('removes the duplicate iOS files', async () => {
-    await removeCodegenAppLevelCode(mockProjectPath, mockPackageJson);
-
-    expect(
-      (
-        await fs.promises.readdir(
-          path.join(mockProjectPath, 'ios', 'generated')
+  const writeFiles = async (files: string[]) => {
+    await Promise.all(
+      outputDirs.flatMap((dir) =>
+        files.map(async (file) =>
+          fs.outputFile(path.join(projectPath, dir, file), '')
         )
-      ).length
-    ).toBe(0);
-  });
+      )
+    );
+  };
 
-  test('removes the unnecessary Android files', async () => {
-    await removeCodegenAppLevelCode(mockProjectPath, mockPackageJson);
+  test.each(outputDirs)('removes app-level files from %s', async (dir) => {
+    await writeFiles([
+      'RCTAppDependencyProvider.h',
+      'RCTAppDependencyProvider.mm',
+      'RCTModulesConformingToProtocolsProvider.h',
+      'RCTModulesConformingToProtocolsProvider.mm',
+      'RCTThirdPartyComponentsProvider.h',
+      'RCTThirdPartyComponentsProvider.mm',
+      'ReactAppDependencyProvider.podspec',
+    ]);
 
-    expect(
-      (
-        await fs.promises.readdir(
-          path.join(mockProjectPath, 'android', 'generated')
-        )
-      ).length
-    ).toBe(0);
+    await removeCodegenAppLevelCode(projectPath, mockPackageJson);
+
+    expect(await fs.readdir(path.join(projectPath, dir))).toEqual([]);
   });
 
   test("doesn't crash the process when there are no files to remove", async () => {
-    mockfs({
-      [mockProjectPath]: {
-        'package.json': JSON.stringify(mockPackageJson),
-        ios: {
-          generated: {
-            someRandomFile: '',
-          },
-        },
-        android: {
-          generated: {
-            someRandomFile: '',
-          },
-        },
-      },
-    });
+    await writeFiles(['someRandomFile']);
 
     await expect(
-      removeCodegenAppLevelCode(mockProjectPath, mockPackageJson)
+      removeCodegenAppLevelCode(projectPath, mockPackageJson)
     ).resolves.not.toThrow();
   });
 });

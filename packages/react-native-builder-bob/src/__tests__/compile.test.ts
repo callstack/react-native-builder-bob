@@ -8,10 +8,10 @@ import type { Report } from '../types.ts';
 import { spawn } from '../utils/spawn.ts';
 
 const report: Report = {
-  info: vi.fn(),
-  warn: vi.fn(),
-  success: vi.fn(),
-  error: vi.fn(),
+  info: vi.fn<Report['info']>(),
+  warn: vi.fn<Report['warn']>(),
+  success: vi.fn<Report['success']>(),
+  error: vi.fn<Report['error']>(),
 };
 
 beforeEach(() => {

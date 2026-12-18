@@ -2,15 +2,15 @@ pre-commit:
   parallel: true
   commands:
     lint:
-      glob: "*.{js,ts,jsx,tsx}"
-      run: npx eslint {staged_files}
-    types:
-      glob: "*.{js,ts,jsx,tsx}"
-      run: npx tsc --noEmit
-    markdown:
-      glob: "*.md"
-      run: npx prettier --write {staged_files}
+      glob: '*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'
+      run: npx oxlint --no-error-on-unmatched-pattern {staged_files}
+    format:
+      glob: '*.{js,mjs,cjs,ts,mts,cts,jsx,tsx,json,md,mdx,yml,yaml,css}'
+      run: npx oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+    types:
+      glob: '*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'
+      run: npx tsc --build
 commit-msg:
   parallel: true
   commands:

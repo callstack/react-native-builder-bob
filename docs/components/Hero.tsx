@@ -1,6 +1,6 @@
 import { Button, HomeHero } from '@callstack/rspress-theme';
 import { getCustomMDXComponent, HomeBackground } from '@rspress/core/theme';
-import clsx from 'clsx';
+import { clsx } from 'clsx';
 
 import styles from './Hero.module.css';
 

@@ -23,7 +23,7 @@ const FILES_TO_REMOVE = [
  */
 export async function removeCodegenAppLevelCode(
   projectPath: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   packageJson: any
 ) {
   const codegenAndroidPathSetting: string | undefined =

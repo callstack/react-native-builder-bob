@@ -16,7 +16,7 @@ export const CODEGEN_DOCS =
  */
 export async function patchCodegenAndroidPackage(
   projectPath: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   packageJson: any,
   report: Report
 ) {

@@ -58,7 +58,7 @@ export async function init() {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const { source } = (await prompts({
     type: 'text',
     name: 'source',
@@ -137,7 +137,7 @@ export async function init() {
     });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const { output, targets, flow } = (await prompts(questions)) as {
     output: string;
     targets: string[];
@@ -220,8 +220,6 @@ export async function init() {
               moduleResolution: 'bundler',
               noFallthroughCasesInSwitch: true,
               noImplicitReturns: true,
-              noImplicitUseStrict: false,
-              noStrictGenericChecks: false,
               noUncheckedIndexedAccess: true,
               noUnusedLocals: true,
               noUnusedParameters: true,
@@ -327,7 +325,7 @@ export async function init() {
   }
 
   for (const key in entryFields) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const entry = entryFields[key as keyof typeof entryFields];
 
     if (pkg[key] && pkg[key] !== entry) {

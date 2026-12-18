@@ -1,7 +1,6 @@
 {
   "compilerOptions": {
     "noEmit": true,
-    "allowJs": true,
     "allowImportingTsExtensions": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
@@ -28,8 +27,10 @@
   },
   "files": [],
   "references": [
+    { "path": "tsconfig.tools.json" },
     { "path": "docs" },
     { "path": "packages/react-native-builder-bob" },
-    { "path": "packages/create-react-native-library" }
+    { "path": "packages/create-react-native-library" },
+    { "path": "scripts" }
   ]
 }

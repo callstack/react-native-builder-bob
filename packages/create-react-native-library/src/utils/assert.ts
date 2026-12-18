@@ -6,7 +6,7 @@ export async function assertNpxExists() {
     await spawn('npx', ['--help']);
   } catch (error) {
     // @ts-expect-error: TS doesn't know about `code`
-    if (error != null && error.code === 'ENOENT') {
+    if (error?.code === 'ENOENT') {
       throw new Error(
         `Couldn't find ${kleur.blue(
           'npx'
