@@ -11,7 +11,8 @@
     "url": "git+https://github.com/react-navigation/react-navigation.git"
   },
   "scripts": {
-    "lint": "eslint \"**/*.{js,ts,tsx}\"",
+    "lint": "oxlint",
+    "format": "oxfmt",
     "typecheck": "tsc --build",
     "watch": "concurrently 'yarn typecheck --watch' 'lerna run --parallel prepare -- --watch'",
     "test": "yarn workspace react-native-builder-bob test",
@@ -20,21 +21,18 @@
   },
   "devDependencies": {
     "@commitlint/config-conventional": "^21.2.4",
-    "@eslint/compat": "^2.1.1",
-    "@eslint/eslintrc": "^3.3.7",
-    "@eslint/js": "^10.0.1",
     "@evilmartians/lefthook": "^2.2.2",
     "@lerna-lite/cli": "^5.6.4",
     "@lerna-lite/publish": "^5.6.4",
     "@lerna-lite/run": "^5.6.4",
-    "@vitest/eslint-plugin": "^1.6.27",
+    "@types/node": "^22.20.5",
     "commitlint": "^21.2.4",
     "concurrently": "^10.0.6",
-    "eslint": "^10.13.0",
-    "eslint-config-satya164": "^5.3.0",
-    "globals": "^17.13.0",
-    "prettier": "^3.9.10",
-    "typescript": "^6.0.3"
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-config-satya164": "^0.3.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7.1.2"
   },
   "resolutions": {
     "@rspress/plugin-llms@2.0.0-beta.34": "patch:@rspress/plugin-llms@npm%3A2.0.0-beta.34#./.yarn/patches/@rspress-plugin-llms-npm-2.0.0-beta.34-d374542281.patch"
@@ -44,25 +42,5 @@
     "extends": [
       "@commitlint/config-conventional"
     ]
-  },
-  "eslintConfig": {
-    "extends": "satya164",
-    "root": true,
-    "env": {
-      "node": true
-    }
-  },
-  "eslintIgnore": [
-    "node_modules/",
-    "coverage/",
-    "lib/",
-    "templates/",
-    "__fixtures__/"
-  ],
-  "prettier": {
-    "singleQuote": true,
-    "tabWidth": 2,
-    "trailingComma": "es5",
-    "useTabs": false
   }
 }

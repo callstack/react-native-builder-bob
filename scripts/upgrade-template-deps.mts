@@ -30,7 +30,7 @@ const IGNORED_PACKAGES = [
 const REACT_NATIVE_PACKAGE_REGEX = /^@react-native\//;
 
 function readDevDependencies(filePath: string) {
-  const pkg = JSON.parse(fs.readFileSync(filePath, 'utf8')) as PackageJson;
+  const pkg: PackageJson = JSON.parse(fs.readFileSync(filePath, 'utf8'));
 
   return pkg.devDependencies ?? {};
 }

@@ -34,17 +34,18 @@ To test the CLI locally, you can point to the appropriate executable:
 ../bob/packages/create-react-native-library/bin/create-react-native-library
 ```
 
-Before sending a pull request, make sure your code passes TypeScript and ESLint. Run the following to verify:
+Before sending a pull request, make sure your code passes TypeScript and Oxlint. Run the following to verify:
 
 ```sh
 yarn typecheck
 yarn lint
 ```
 
-To fix formatting errors, run the following:
+To fix lint errors and format the code, run the following:
 
 ```sh
 yarn lint --fix
+yarn format
 ```
 
 The documentation for the project is under `docs` directory. To run the documentation locally, run the following:

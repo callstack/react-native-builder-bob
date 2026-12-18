@@ -1,6 +1,6 @@
-/* eslint-disable import-x/no-commonjs, no-undef */
+/* oxlint-disable import/no-commonjs, no-undef */
 
-const path = require('path');
+const path = require('node:path');
 const { loadConfig } = require('../utils/loadConfig.js');
 
 /**

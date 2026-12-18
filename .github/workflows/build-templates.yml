@@ -2,7 +2,7 @@ name: Build template
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: '0 0 * * *'
   push:
     branches:
       - main
@@ -244,7 +244,7 @@ jobs:
 
       - name: Build example (Android)
         env:
-          JAVA_OPTS: "-XX:MaxHeapSize=6g"
+          JAVA_OPTS: '-XX:MaxHeapSize=6g'
         if: env.android_build == 1
         working-directory: ${{ env.work_dir }}
         run: |

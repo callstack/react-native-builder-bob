@@ -1,7 +1,7 @@
+import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import fs from 'fs-extra';
-import mockfs from 'mock-fs';
 import type { Report } from '../../../types.ts';
 import { patchCodegenAndroidPackage } from './patchCodegenAndroidPackage.ts';
 
@@ -50,41 +50,32 @@ public interface SomeInterface<T extends View> {
 }
 `;
 
-const mockProjectPath = path.resolve(import.meta.dirname, 'mockProject');
-const mockCodegenModuleSpecsPath = path.resolve(
-  mockProjectPath,
-  'android/generated/java/com/facebook/fbreact/specs'
-);
-const mockCodegenViewSpecsPath = path.resolve(
-  mockProjectPath,
-  'android/generated/java/com/facebook/react/viewmanagers'
-);
-
 describe('patchCodegenAndroidPackage', () => {
-  beforeEach(() => {
-    mockfs({
-      [mockProjectPath]: {
-        'package.json': JSON.stringify(mockPackageJson),
-      },
-      [mockCodegenModuleSpecsPath]: {
-        'NativeBobtestSpec.java': mockJavaModuleSpec,
-      },
-    });
+  let projectPath: string;
+  let moduleSpecsPath: string;
+
+  beforeEach(async () => {
+    projectPath = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-android-'));
+    moduleSpecsPath = path.join(
+      projectPath,
+      'android/generated/java/com/facebook/fbreact/specs'
+    );
+
+    await fs.outputFile(
+      path.join(moduleSpecsPath, 'NativeBobtestSpec.java'),
+      mockJavaModuleSpec
+    );
   });
 
-  afterEach(() => {
-    mockfs.restore();
+  afterEach(async () => {
+    await fs.remove(projectPath);
   });
 
   test('moves the files to correct dir', async () => {
-    await patchCodegenAndroidPackage(
-      mockProjectPath,
-      mockPackageJson,
-      mockReport
-    );
+    await patchCodegenAndroidPackage(projectPath, mockPackageJson, mockReport);
 
     const expectedDir = path.resolve(
-      mockProjectPath,
+      projectPath,
       'android/generated/java/com/bobtest'
     );
 
@@ -92,14 +83,10 @@ describe('patchCodegenAndroidPackage', () => {
   });
 
   test('replaces the package name in the files', async () => {
-    await patchCodegenAndroidPackage(
-      mockProjectPath,
-      mockPackageJson,
-      mockReport
-    );
+    await patchCodegenAndroidPackage(projectPath, mockPackageJson, mockReport);
 
     const expectedDir = path.resolve(
-      mockProjectPath,
+      projectPath,
       'android/generated/java/com/bobtest'
     );
 
@@ -111,13 +98,9 @@ describe('patchCodegenAndroidPackage', () => {
   });
 
   test('removes the old package dir', async () => {
-    await patchCodegenAndroidPackage(
-      mockProjectPath,
-      mockPackageJson,
-      mockReport
-    );
+    await patchCodegenAndroidPackage(projectPath, mockPackageJson, mockReport);
 
-    expect(await fs.pathExists(mockCodegenModuleSpecsPath)).toBe(false);
+    expect(await fs.pathExists(moduleSpecsPath)).toBe(false);
   });
 
   test("doesn't delete the view manager specs", async () => {
@@ -129,28 +112,19 @@ describe('patchCodegenAndroidPackage', () => {
       },
     };
 
-    mockfs({
-      [mockProjectPath]: {
-        'package.json': JSON.stringify(mockPackageJsonWithTypeAll),
-      },
-      [mockCodegenModuleSpecsPath]: {
-        'NativeBobtestSpec.java': mockJavaModuleSpec,
-      },
-      [mockCodegenViewSpecsPath]: {
-        'BobtestViewManagerInterface.java': mockJavaViewSpec,
-      },
-    });
+    const viewSpec = path.join(
+      projectPath,
+      'android/generated/java/com/facebook/react/viewmanagers/BobtestViewManagerInterface.java'
+    );
+
+    await fs.outputFile(viewSpec, mockJavaViewSpec);
 
     await patchCodegenAndroidPackage(
-      mockProjectPath,
+      projectPath,
       mockPackageJsonWithTypeAll,
       mockReport
     );
 
-    expect(
-      await fs.pathExists(
-        path.join(mockCodegenViewSpecsPath, 'BobtestViewManagerInterface.java')
-      )
-    ).toBeTruthy();
+    expect(await fs.pathExists(viewSpec)).toBe(true);
   });
 });

@@ -6,7 +6,8 @@ import fs from 'fs-extra';
 import { glob } from 'glob';
 import JSON5 from 'json5';
 import kleur from 'kleur';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 import which from 'which';
 import type { Input, Variants } from '../types.ts';
 import { isCodegenSpec } from '../utils/isCodegenSpec.ts';
@@ -96,18 +97,19 @@ const rewriteDeclarationImports = async (
     nodir: true,
   });
 
+  using api = new API();
+
   // Process files in chunks to avoid firing read/writes for each file at once
   for (let i = 0; i < files.length; i += DECLARATION_REWRITE_BATCH_SIZE) {
     const promises = files
       .slice(i, i + DECLARATION_REWRITE_BATCH_SIZE)
       .map(async (filepath) => {
-        const code = await fs.readFile(filepath, 'utf-8');
-        const sourceFile = ts.createSourceFile(
-          filepath,
-          code,
-          ts.ScriptTarget.Latest,
-          true
-        );
+        const content = await fs.readFile(filepath, 'utf-8');
+        const bom = content.startsWith('\uFEFF') ? '\uFEFF' : '';
+        const code = content.slice(bom.length);
+
+        using file = api.createSourceFile(filepath, code);
+        const { sourceFile } = file;
 
         // Collect text changes before writing the file.
         const replacements: Replacement[] = [];
@@ -140,7 +142,7 @@ const rewriteDeclarationImports = async (
             addReplacement(specifier);
           }
 
-          ts.forEachChild(node, visit);
+          node.forEachChild(visit);
         };
 
         visit(sourceFile);
@@ -157,20 +159,19 @@ const rewriteDeclarationImports = async (
             });
           }
 
+          const result = replacements
+            // Apply edits from the end so earlier offsets stay valid.
+            .sort((a, b) => b.start - a.start)
+            .reduce(
+              (text, replacement) =>
+                text.slice(0, replacement.start) +
+                replacement.value +
+                text.slice(replacement.end),
+              code
+            );
+
           // Write the declaration file with the new module paths.
-          await fs.writeFile(
-            filepath,
-            replacements
-              // Apply edits from the end so earlier offsets stay valid.
-              .sort((a, b) => b.start - a.start)
-              .reduce(
-                (result, replacement) =>
-                  result.slice(0, replacement.start) +
-                  replacement.value +
-                  result.slice(replacement.end),
-                code
-              )
-          );
+          await fs.writeFile(filepath, bom + result);
         }
       });
 
@@ -487,7 +488,7 @@ export default async function build({
           if (
             field.name.startsWith('exports') &&
             field.value &&
-            !/^\.\//.test(field.value)
+            !field.value.startsWith('./')
           ) {
             report.error(
               `The ${kleur.blue(field.name)} field in ${kleur.blue(

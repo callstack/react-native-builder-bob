@@ -2,7 +2,7 @@ name: Build local library
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: '0 0 * * *'
   push:
     branches:
       - main
@@ -171,7 +171,7 @@ jobs:
         working-directory: ${{ env.APP_NAME }}
         shell: bash
         env:
-          JAVA_OPTS: "-XX:MaxHeapSize=6g"
+          JAVA_OPTS: '-XX:MaxHeapSize=6g'
         run: |
           if [[ "${{ matrix.app }}" == "community-cli" ]]; then
             npx react-native build-android --extra-params "--no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a"

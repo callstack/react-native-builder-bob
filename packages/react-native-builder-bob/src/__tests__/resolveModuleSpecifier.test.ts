@@ -1,8 +1,7 @@
-import nodeFs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
-import mockFs from 'mock-fs';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { resolveModuleSpecifier } from '../utils/resolveModuleSpecifier.ts';
 
 const jsExtensions = ['ts', 'tsx', 'js', 'jsx'].map((source) => ({
@@ -22,59 +21,28 @@ const explicitDeclarationExtensions = ['ts', 'tsx'].map((source) => ({
   emitted: declarationExtensions,
 }));
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  mockFs.restore();
-});
-
-const preserveThrowIfNoEntry = () => {
-  const lstatSync = nodeFs.lstatSync;
-
-  vi.spyOn(nodeFs, 'lstatSync').mockImplementation((filename, options) => {
-    try {
-      return lstatSync(filename, options);
-    } catch (error) {
-      if (
-        options != null &&
-        typeof options === 'object' &&
-        'throwIfNoEntry' in options &&
-        options.throwIfNoEntry === false &&
-        error != null &&
-        typeof error === 'object' &&
-        'code' in error &&
-        error.code === 'ENOENT'
-      ) {
-        return undefined;
-      }
-
-      throw error;
-    }
-  });
-};
-
 const resolve = async (
   files: string[],
   specifier: string,
   mode: 'js' | 'declaration' = 'js'
 ) => {
-  const root = path.resolve('/project');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-resolve-'));
 
-  mockFs({
-    [root]: {},
-  });
-  preserveThrowIfNoEntry();
+  try {
+    await Promise.all(
+      files.map(async (file) => fs.outputFile(path.join(root, file), ''))
+    );
 
-  await Promise.all(
-    files.map(async (file) => fs.outputFile(path.join(root, file), ''))
-  );
-
-  return resolveModuleSpecifier({
-    filepath: path.join(root, 'src/index.ts'),
-    specifier,
-    extensions: mode === 'js' ? jsExtensions : declarationExtensions,
-    explicitExtensions:
-      mode === 'js' ? explicitJsExtensions : explicitDeclarationExtensions,
-  });
+    return resolveModuleSpecifier({
+      filepath: path.join(root, 'src/index.ts'),
+      specifier,
+      extensions: mode === 'js' ? jsExtensions : declarationExtensions,
+      explicitExtensions:
+        mode === 'js' ? explicitJsExtensions : explicitDeclarationExtensions,
+    });
+  } finally {
+    await fs.remove(root);
+  }
 };
 
 test('adds output extensions to relative module specifiers', async () => {

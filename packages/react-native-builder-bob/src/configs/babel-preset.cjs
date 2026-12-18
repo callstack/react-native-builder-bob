@@ -1,4 +1,4 @@
-/* eslint-disable import-x/no-commonjs, no-undef */
+/* oxlint-disable import/no-commonjs, no-undef */
 
 const browserslist = require('browserslist');
 

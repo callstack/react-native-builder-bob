@@ -1,7 +1,7 @@
 import { decode, encode } from '@jridgewell/sourcemap-codec';
 import { type } from 'arktype';
 import fs from 'fs-extra';
-import type ts from 'typescript';
+import type { SourceFile } from 'typescript/ast';
 
 export type Replacement = {
   start: number;
@@ -26,7 +26,7 @@ export const updateSourceMap = async ({
 }: {
   filepath: string;
   replacements: Replacement[];
-  sourceFile: ts.SourceFile;
+  sourceFile: SourceFile;
 }) => {
   const map = sourceMap.assert(await fs.readJSON(filepath));
   const lines = decode(map.mappings);

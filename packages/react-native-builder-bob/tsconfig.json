@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "composite": true,
+    "target": "es2024",
     "noEmit": false,
     "rootDir": ".",
     "outDir": "./lib",

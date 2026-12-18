@@ -1,5 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { decode } from '@jridgewell/sourcemap-codec';
 import fs from 'fs-extra';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -7,17 +8,15 @@ import build from '../targets/typescript.ts';
 import type { Report, Variants } from '../types.ts';
 import { spawn } from '../utils/spawn.ts';
 
-const tsc = path.resolve(
-  import.meta.dirname,
-  '../../../../node_modules/.bin',
-  process.platform === 'win32' ? 'tsc.cmd' : 'tsc'
+const tsc = fileURLToPath(
+  new URL('bin/tsc', import.meta.resolve('typescript/package.json'))
 );
 
 const report: Report = {
-  info: vi.fn(),
-  warn: vi.fn(),
-  success: vi.fn(),
-  error: vi.fn(),
+  info: vi.fn<Report['info']>(),
+  warn: vi.fn<Report['warn']>(),
+  success: vi.fn<Report['success']>(),
+  error: vi.fn<Report['error']>(),
 };
 
 beforeEach(() => {
@@ -196,6 +195,29 @@ test('adds extensions to declarations for NodeNext resolution', async () => {
     );
 
     expect(stdout).toBeUndefined();
+  } finally {
+    await fs.remove(root);
+  }
+});
+
+test('preserves the byte order mark when rewriting declaration imports', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-typescript-'));
+
+  try {
+    await buildLibrary(root, {
+      compilerOptions: { emitBOM: true },
+      files: {
+        'src/index.ts': "export type { Foo } from './foo';",
+        'src/foo.ts': 'export type Foo = number;',
+      },
+    });
+
+    const declaration = await fs.readFile(
+      path.join(root, 'lib/typescript/src/index.d.ts'),
+      'utf-8'
+    );
+
+    expect(declaration).toContain("\uFEFFexport type { Foo } from './foo.js';");
   } finally {
     await fs.remove(root);
   }

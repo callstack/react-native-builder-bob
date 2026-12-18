@@ -1,9 +1,9 @@
+import os from 'node:os';
 import path from 'node:path';
 import { encode } from '@jridgewell/sourcemap-codec';
-import mockFs from 'mock-fs';
 import fs from 'fs-extra';
-import ts from 'typescript';
-import { afterEach, expect, test } from 'vitest';
+import { API } from 'typescript/sync';
+import { expect, test } from 'vitest';
 import { type Replacement, updateSourceMap } from '../utils/updateSourceMap.ts';
 
 const mappings = (lines: number[][]) =>
@@ -24,42 +24,39 @@ const readMap = async (filepath: string) => {
   return map;
 };
 
-afterEach(() => {
-  mockFs.restore();
-});
-
 // Write a map with the given mappings, run updateSourceMap, then return the result.
 const update = async (
   generated: string,
   replacements: Replacement[],
   code = 'x'.repeat(100)
 ) => {
-  const root = path.resolve('/project');
+  using api = new API();
+  using file = api.createSourceFile('index.d.ts', code);
+
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-source-map-'));
   const filepath = path.join(root, 'index.d.ts.map');
-  const sourceFile = ts.createSourceFile(
-    'index.d.ts',
-    code,
-    ts.ScriptTarget.Latest,
-    true
-  );
 
-  mockFs({
-    [root]: {},
-  });
+  try {
+    await fs.writeJSON(filepath, {
+      version: 3,
+      file: 'index.d.ts',
+      sourceRoot: '',
+      sources: ['index.ts'],
+      names: ['Name'],
+      mappings: generated,
+      sourcesContent: ['source'],
+    });
 
-  await fs.writeJSON(filepath, {
-    version: 3,
-    file: 'index.d.ts',
-    sourceRoot: '',
-    sources: ['index.ts'],
-    names: ['Name'],
-    mappings: generated,
-    sourcesContent: ['source'],
-  });
+    await updateSourceMap({
+      filepath,
+      replacements,
+      sourceFile: file.sourceFile,
+    });
 
-  await updateSourceMap({ filepath, replacements, sourceFile });
-
-  return await readMap(filepath);
+    return await readMap(filepath);
+  } finally {
+    await fs.remove(root);
+  }
 };
 
 test('updates mappings for multiple replacements on the same line', async () => {

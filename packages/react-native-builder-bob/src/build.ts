@@ -129,7 +129,7 @@ async function buildTarget({
         source: path.resolve(root, source),
         output: path.resolve(root, output, target),
         exclude,
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         options: options as TargetOptions<'commonjs' | 'module'>,
         variants,
         report,
@@ -154,7 +154,7 @@ async function buildTarget({
           root,
           source: path.resolve(root, source),
           output: path.resolve(root, output, 'typescript'),
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
           options: options as TargetOptions<'typescript'>,
           esm,
           variants,
@@ -173,7 +173,7 @@ async function buildTarget({
       await run('custom', {
         root,
         source: path.resolve(root, source),
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         options: options as TargetOptions<'custom'>,
         report,
       });

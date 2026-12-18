@@ -64,7 +64,7 @@ const VITE: Tool = {
       throw new Error("Couldn't find the example app's package.json.");
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const examplePackageJson = (await fs.readJson(
       examplePkgPath
     )) as PackageJson;
@@ -111,7 +111,7 @@ export async function configureTools({
 }: Options) {
   for (const key of [
     ...tools,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     ...(Object.keys(REQUIRED_TOOLS) as (keyof typeof REQUIRED_TOOLS)[]),
   ]) {
     if (!(key in ALL_TOOLS)) {
@@ -147,7 +147,7 @@ export async function configureTools({
     );
 
     if (fs.existsSync(examplePkgPath)) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       const existingExamplePackageJson = (await fs.readJson(
         path.join(root, 'example', 'package.json')
       )) as PackageJson;
@@ -182,7 +182,7 @@ async function mergePackageJsonTemplate(
 
   const content = await fs.readFile(templatePath, 'utf8');
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const template = JSON.parse(ejs.render(content, config)) as PackageJson;
 
   for (const [field, value] of Object.entries(template)) {

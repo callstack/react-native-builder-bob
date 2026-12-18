@@ -63,7 +63,7 @@
     "json5": "^2.2.3",
     "kleur": "^4.1.5",
     "prompts": "^2.4.2",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "which": "^7.0.0",
     "yargs": "^18.2.0"
   },
@@ -74,14 +74,12 @@
     "@types/del": "^4.0.3",
     "@types/fs-extra": "^11.0.4",
     "@types/json5": "^2.2.0",
-    "@types/mock-fs": "^4.13.4",
     "@types/node": "^22.20.5",
     "@types/prompts": "^2.4.9",
     "@types/which": "^3.0.4",
     "@types/yargs": "^17.0.35",
     "concurrently": "^10.0.6",
     "del-cli": "^8.0.1",
-    "mock-fs": "^5.5.0",
     "mock-stdin": "^1.0.0",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"
