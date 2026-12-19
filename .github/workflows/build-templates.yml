@@ -45,18 +45,34 @@ jobs:
             language: kotlin-swift
           - name: nitro-view
             language: kotlin-swift
+        ios:
+          - swiftpm
+          - cocoapods
+        exclude:
+          - os: ubuntu-latest
+            ios: swiftpm
+          - type:
+              name: nitro-module
+              language: kotlin-swift
+            ios: swiftpm
+          - type:
+              name: nitro-view
+              language: kotlin-swift
+            ios: swiftpm
         include:
           - os: ubuntu-latest
             type:
               name: library
               language: js
+            ios: cocoapods
           - os: windows-latest
             type:
               name: library
               language: js
+            ios: cocoapods
 
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}
       cancel-in-progress: true
 
     runs-on: ${{ matrix.os }}
@@ -75,15 +91,17 @@ jobs:
       - name: Get working directory
         shell: bash
         run: |
-          echo "work_dir=${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}" >> $GITHUB_ENV
+          echo "work_dir=${{ matrix.os }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}" >> $GITHUB_ENV
 
       - name: Create library
         shell: bash
         run: |
           rm -rf ${{ env.work_dir }} # Workaround for tests failing intermittently
 
+          # Use an unscoped slug for one library type
+          # So both scoped and unscoped package names are tested
           args=(
-            --slug @bob/react-native-test
+            --slug ${{ matrix.type.language == 'cpp' && 'react-native-test' || '@bob/react-native-test' }}
             --description test
             --author-name test
             --author-email test@test
@@ -168,6 +186,12 @@ jobs:
             fi
           fi
 
+      - name: Move example app to CocoaPods
+        if: env.ios_build == 1 && matrix.ios == 'cocoapods' && (matrix.type.name == 'turbo-module' || matrix.type.name == 'fabric-view')
+        working-directory: ${{ env.work_dir }}
+        run: |
+          yarn example react-native spm deinit
+
       - name: Generate nitrogen code
         if: matrix.type.name == 'nitro-view' || matrix.type.name == 'nitro-module'
         working-directory: ${{ env.work_dir }}
@@ -179,9 +203,9 @@ jobs:
         with:
           path: |
             ${{ env.work_dir }}/.turbo
-          key: ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/yarn.lock', env.work_dir)) }}
+          key: ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}-${{ hashFiles(format('{0}/yarn.lock', env.work_dir)) }}
           restore-keys: |
-            ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}-
+            ${{ runner.os }}-library-turborepo-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}-
 
       - name: Check turborepo cache
         if: env.android_build == 1 || env.ios_build == 1
@@ -256,8 +280,14 @@ jobs:
         with:
           xcode-version: ${{ env.XCODE_VERSION }}
 
+      - name: Set up SwiftPM
+        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && matrix.ios == 'swiftpm'
+        working-directory: ${{ env.work_dir }}
+        run: |
+          yarn example react-native spm
+
       - name: Install cocoapods
-        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1
+        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && matrix.ios == 'cocoapods'
         working-directory: ${{ env.work_dir }}
         run: |
           cd example

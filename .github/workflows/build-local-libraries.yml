@@ -25,8 +25,11 @@ jobs:
       RCT_REMOVE_LEGACY_ARCH: 1
       RCT_USE_RN_DEP: 1
       RCT_USE_PREBUILT_RNCORE: 1
-      REACT_NATIVE_VERSION: 0.88.0
-      EXPO_SDK_VERSION: 58
+      REACT_NATIVE_VERSION: 0.89.0
+      EXPO_SDK_VERSION: 59
+      # FIXME: Use `sdk-59` once SDK 59 is stable.
+      # The `sdk-59` tag points to a stale beta template.
+      EXPO_TEMPLATE_TAG: next
       APP_NAME: LocalLibraryApp
       LIBRARY_NAME: TestLibrary
       LIBRARY_DIR: modules/TestLibrary
@@ -45,9 +48,32 @@ jobs:
             language: kotlin-objc
           - name: nitro-module
             language: kotlin-swift
+        ios:
+          - swiftpm
+          - cocoapods
+        exclude:
+          - os: ubuntu-latest
+            ios: swiftpm
+          - type:
+              name: nitro-module
+              language: kotlin-swift
+            ios: swiftpm
+        include:
+          - os: macos-latest
+            app: community-cli
+            type:
+              name: fabric-view
+              language: kotlin-objc
+            ios: swiftpm
+          - os: macos-latest
+            app: community-cli
+            type:
+              name: fabric-view
+              language: kotlin-objc
+            ios: cocoapods
 
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.os }}-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}
       cancel-in-progress: true
 
     runs-on: ${{ matrix.os }}
@@ -77,7 +103,7 @@ jobs:
           else
             npx create-expo-app@latest "$APP_NAME" \
               --no-install \
-              --template "blank@sdk-$EXPO_SDK_VERSION"
+              --template "blank@$EXPO_TEMPLATE_TAG"
           fi
 
       - name: Create local library
@@ -99,10 +125,10 @@ jobs:
           path: |
             ${{ env.APP_NAME }}/node_modules
             ${{ env.APP_NAME }}/package-lock.json
-          key: ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/package.json', env.APP_NAME), format('{0}/modules/**/package.json', env.APP_NAME)) }}
+          key: ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/package.json', env.APP_NAME), format('{0}/modules/**/package.json', env.APP_NAME)) }}
           restore-keys: |
-            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-
-            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-
+            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-
+            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-
 
       - name: Install dependencies of app
         if: steps.app-npm-cache.outputs.cache-hit != 'true'
@@ -134,7 +160,7 @@ jobs:
         with:
           lookup-only: true
           path: ${{ env.APP_NAME }}/.local-build-cache
-          key: ${{ runner.os }}-local-library-build-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ hashFiles('yarn.lock', 'package.json', '.github/workflows/build-local-libraries.yml', 'packages/create-react-native-library/package.json', 'packages/create-react-native-library/src/**', 'packages/create-react-native-library/templates/**') }}
+          key: ${{ runner.os }}-local-library-build-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ hashFiles('yarn.lock', 'package.json', '.github/workflows/build-local-libraries.yml', 'packages/create-react-native-library/package.json', 'packages/create-react-native-library/src/**', 'packages/create-react-native-library/templates/**') }}
 
       - name: Install JDK
         if: runner.os == 'Linux' && steps.local-build-cache.outputs.cache-hit != 'true'
@@ -152,7 +178,7 @@ jobs:
         if: runner.os == 'Linux' && matrix.app == 'expo' && steps.local-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.APP_NAME }}
         run: |
-          npx expo prebuild --platform android --non-interactive
+          npx expo prebuild --platform android
 
       - name: Cache Gradle
         if: runner.os == 'Linux' && steps.local-build-cache.outputs.cache-hit != 'true'
@@ -189,11 +215,22 @@ jobs:
       - name: Prebuild Expo app (iOS)
         if: runner.os == 'macOS' && matrix.app == 'expo' && steps.local-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.APP_NAME }}
+        shell: bash
         run: |
-          npx expo prebuild --platform ios --non-interactive
+          if [[ "${{ matrix.ios }}" == "cocoapods" ]]; then
+            node -e "const fs = require('fs'); const app = JSON.parse(fs.readFileSync('app.json', 'utf8')); app.expo.ios.useCocoaPods = true; fs.writeFileSync('app.json', JSON.stringify(app, null, 2));"
+          fi
+
+          npx expo prebuild --platform ios
+
+      - name: Set up SwiftPM
+        if: runner.os == 'macOS' && matrix.app == 'community-cli' && matrix.ios == 'swiftpm' && steps.local-build-cache.outputs.cache-hit != 'true'
+        working-directory: ${{ env.APP_NAME }}
+        run: |
+          npx react-native spm add --deintegrate
 
       - name: Install cocoapods
-        if: runner.os == 'macOS' && steps.local-build-cache.outputs.cache-hit != 'true'
+        if: runner.os == 'macOS' && matrix.ios == 'cocoapods' && steps.local-build-cache.outputs.cache-hit != 'true'
         working-directory: ${{ env.APP_NAME }}
         shell: bash
         run: |
@@ -214,12 +251,18 @@ jobs:
           if [[ "${{ matrix.app }}" == "community-cli" ]]; then
             npx react-native build-ios --mode Debug
           else
+            if [[ "${{ matrix.ios }}" == "swiftpm" ]]; then
+              project=(-project "ios/$APP_NAME.xcodeproj")
+            else
+              project=(-workspace "ios/$APP_NAME.xcworkspace")
+            fi
+
             xcodebuild ONLY_ACTIVE_ARCH=YES \
-              -workspace "ios/$APP_NAME.xcworkspace" \
+              "${project[@]}" \
               -UseNewBuildSystem=YES \
               -scheme "$APP_NAME" \
               -configuration Debug \
-              -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' \
               -derivedDataPath ios/build \
               -quiet
           fi

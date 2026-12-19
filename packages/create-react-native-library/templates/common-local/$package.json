@@ -21,6 +21,9 @@
     <% } -%>
     }
   },
+  "swiftpmConfig": {
+    "name": "<%- project.swiftpmName -%>"
+  },
 <% } -%>
   "author": "<%- author.name -%> <<%- author.email -%>> (<%- author.url -%>)",
   "license": "UNLICENSED",

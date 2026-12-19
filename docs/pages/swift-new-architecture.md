@@ -4,6 +4,27 @@ title: Swift with Turbo Modules and Fabric
 
 For Turbo Modules and Fabric views, React Native expects the iOS entry point to stay in Objective-C. If you want to use Swift, you need to create a separate Swift class for the implementation and update our Objective-C code to act as a thin wrapper that forwards calls to the Swift implementation.
 
+## Using CocoaPods instead of Swift Package Manager
+
+Swift Package Manager (SwiftPM) requires separate targets for Swift and Objective-C sources. So a library with Swift files needs to use CocoaPods instead. Before adding Swift files:
+
+1. Delete `Package.swift` and remove the `swiftpmConfig` field from `package.json`.
+2. If `example/ios/<Name>Example.xcodeproj/.spm-injected.json` exists, the example app uses SwiftPM. Run these commands to switch it to CocoaPods:
+
+   ```sh
+   yarn example react-native spm deinit
+   cd example/ios && bundle install && bundle exec pod install
+   ```
+
+   These steps remove `.spm-injected.json`. The generated CI workflow then installs the pods, and the steps in `CONTRIBUTING.md` still apply.
+
+3. If the example app uses Expo, set `expo.ios.useCocoaPods` to `true` in `example/app.json`. In the `build:ios` script in `example/package.json`, replace `-project ios/<Name>Example.xcodeproj` with `-workspace ios/<Name>Example.xcworkspace`.
+
+This also affects apps that use the library. Apps that use SwiftPM, the default for new apps in React Native 0.89, can't build a library without `Package.swift`:
+
+- If the library has no Swift files, React Native stops with an error that `Package.swift` is missing. The app can generate one with `npx react-native spm scaffold` and keep it with `patch-package`, or use CocoaPods.
+- If the library has Swift files, React Native stops with an error that the library has mixed Swift and Objective-C sources. `npx react-native spm scaffold` can't generate a `Package.swift` for it, so the app needs to use CocoaPods.
+
 ## Calling Swift from Objective-C
 
 Swift can be called from Objective-C as long as the API is Objective-C compatible:
