@@ -5,7 +5,7 @@ import fs from 'fs-extra';
 import { getLatestVersion } from 'get-latest-version';
 import kleur from 'kleur';
 import {
-  SUPPORTED_EXPO_SDK_VERSION,
+  SUPPORTED_EXPO_VERSION,
   SUPPORTED_MONOREPO_CONFIG_VERSION,
   SUPPORTED_REACT_NATIVE_VERSION,
   SUPPORTED_TEST_APP_REACT_NATIVE_VERSION,
@@ -45,6 +45,12 @@ const PACKAGES_TO_REMOVE = [
   'typescript',
   'react-native-safe-area-context',
 ];
+
+// Get major SDK version (e.g. "59" from "59.0.3")
+const SUPPORTED_EXPO_SDK_VERSION = SUPPORTED_EXPO_VERSION.slice(
+  0,
+  SUPPORTED_EXPO_VERSION.indexOf('.')
+);
 
 const PACKAGES_TO_ADD_EXPO_WEB = {
   '@expo/metro-runtime': '~59.0.3',
@@ -396,7 +402,11 @@ export default async function generateExampleApp({
   Object.assign(devDependencies, PACKAGES_TO_ADD_DEV);
 
   if (config.example === 'expo') {
-    const expoVersion: string = dependencies.expo;
+    // Without `--react-native-version`, use our Expo version instead of the template's.
+    // The template can pin a version published less than a day ago,
+    // which Yarn's `npmMinimalAgeGate` in the generated project rejects.
+    const expoVersion: string =
+      reactNativeVersion == null ? SUPPORTED_EXPO_VERSION : dependencies.expo;
     const sdkVersion: string = dependencies.expo
       .split('.')[0]
       .replace(/[^\d]/, '');
@@ -425,6 +435,14 @@ export default async function generateExampleApp({
       );
 
       bundledNativeModules = {};
+    }
+
+    if (reactNativeVersion == null) {
+      dependencies.expo = `~${SUPPORTED_EXPO_VERSION}`;
+
+      for (const name of Object.keys(dependencies)) {
+        dependencies[name] = bundledNativeModules[name] ?? dependencies[name];
+      }
     }
 
     if (config.project.native) {
