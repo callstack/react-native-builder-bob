@@ -4,38 +4,98 @@ title: Swift with Turbo Modules and Fabric
 
 For Turbo Modules and Fabric views, React Native expects the iOS entry point to stay in Objective-C. If you want to use Swift, you need to create a separate Swift class for the implementation and update our Objective-C code to act as a thin wrapper that forwards calls to the Swift implementation.
 
+## Adding Swift files
+
+To add Swift files:
+
+- Put the Swift files in the `ios/swift` folder.
+- Add an Objective-C header in the `ios/include` folder that declares a protocol for the API of the Swift class.
+
+SwiftPM can't compile Swift and Objective-C files in the same target. So you also need to add a separate target for the Swift files in `Package.swift`:
+
+- Add a target for `ios/swift` that depends on the existing target. Its name needs to be different from the existing target, such as the existing name with `Swift` at the end.
+- Add `ios/swift` to the `exclude` list of the existing target.
+- Add the new target to the `targets` of the product.
+
+The `products` and `targets` in `Package.swift` then look like this (`<YourTargetName>` is the existing target name in `Package.swift`):
+
+```swift
+products: [
+  .library(name: "<YourTargetName>", targets: ["<YourTargetName>", "<YourTargetName>Swift"]), // [!code highlight]
+],
+// ...
+targets: [
+  .target(
+    name: "<YourTargetName>",
+    // ...
+    exclude: ["example", "node_modules", "ios/swift"].filter { // [!code highlight]
+      FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\($0)")
+    },
+    // ...
+  ),
+  // [!code highlight:5]
+  .target(
+    name: "<YourTargetName>Swift",
+    dependencies: ["<YourTargetName>"],
+    path: "ios/swift"
+  ),
+],
+```
+
+To make it work with CocoaPods, replace the `private_header_files` line with `public_header_files` for the `ios/include` folder in the podspec:
+
+```ruby
+s.private_header_files = "ios/**/*.h" # [!code --]
+s.public_header_files = "ios/include/*.h" # [!code ++]
+```
+
 ## Calling Swift from Objective-C
 
 Swift can be called from Objective-C as long as the API is Objective-C compatible:
 
 - Mark the class or exposed methods with `@objc`
+- Give the class an explicit Objective-C name, such as `@objc(<YourProjectName>Impl)`
+- Mark the class and exposed methods as `public`
 - Inherit from `NSObject` or `UIView`
 - Use types that Objective-C can bridge, such as `String`, `NSNumber`, `NSArray`, `NSDictionary`, and `UIColor`
 
-The Objective-C wrapper also needs to import the generated Swift compatibility header, which is usually named `"<YourProjectName>-Swift.h"`:
+Note that with SwiftPM, Release builds will fail to link if the class isn't `public` even if Debug builds work.
 
-```objc
-#if __has_include("<YourProjectName>/<YourProjectName>-Swift.h")
-#import "<YourProjectName>/<YourProjectName>-Swift.h"
-#else
-#import "<YourProjectName>-Swift.h"
-#endif
-```
+The Objective-C++ wrapper can't import the generated Swift header (`<YourProjectName>-Swift.h`) with SwiftPM. So the API should be declared in the protocol in `ios/include` instead:
 
-The `#if __has_include` check is necessary to make the code work with `use_frameworks!` in the `Podfile`, which changes the import path for the generated header.
+- The Swift class should import the protocol with `#if SWIFT_PACKAGE` and conform to it.
+- The Objective-C++ wrapper should import the header and declare the Swift class with the protocol without any methods.
 
 ## Turbo Modules
 
 To use Swift for a Turbo Module, you can create a Swift class (e.g. `<YourProjectName>Impl`) that contains the actual implementation of your module's methods. Then, update the Objective-C code (`<YourProjectName>.mm`) to use that Swift class.
 
+First, declare the API of the Swift class in a protocol in `ios/include/<YourProjectName>Providing.h`:
+
+```objc
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@protocol <YourProjectName>Providing <NSObject>
+- (NSNumber *)multiply:(double)a b:(double)b;
+@end
+
+NS_ASSUME_NONNULL_END
+```
+
 Example Swift implementation for a Turbo Module that multiplies two numbers:
 
 ```swift
 import Foundation
+#if SWIFT_PACKAGE
+import <YourTargetName>
+#endif
+
 @objc(<YourProjectName>Impl)
-final class <YourProjectName>Impl: NSObject {
+public final class <YourProjectName>Impl: NSObject, <YourProjectName>Providing {
   @objc
-  func multiply(_ a: Double, b: Double) -> NSNumber {
+  public func multiply(_ a: Double, b: Double) -> NSNumber {
     NSNumber(value: a * b)
   }
 }
@@ -46,13 +106,12 @@ Then call this implementation from the Objective-C wrapper:
 ```objc
 #import "<YourProjectName>.h"
 
-// Add the import for the generated Swift header
-// [!code highlight:5]
-#if __has_include("<YourProjectName>/<YourProjectName>-Swift.h")
-#import "<YourProjectName>/<YourProjectName>-Swift.h"
-#else
-#import "<YourProjectName>-Swift.h"
-#endif
+// Import the protocol and declare the Swift class
+// [!code highlight:4]
+#import "<YourProjectName>Providing.h"
+
+@interface <YourProjectName>Impl : NSObject <<YourProjectName>Providing>
+@end
 
 // Declare a private property for the Swift implementation
 // [!code highlight:3]
@@ -96,15 +155,33 @@ Then call this implementation from the Objective-C wrapper:
 
 To use Swift for a Fabric view, you can create a Swift `UIView` subclass (e.g. `<YourProjectName>ViewImpl`) that contains the actual implementation of your view. Then, update the generated Objective-C code (`<YourProjectName>View.mm`) to use that Swift view.
 
+First, declare the API of the Swift view in a protocol in `ios/include/<YourProjectName>ViewProviding.h`:
+
+```objc
+#import <UIKit/UIKit.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+NS_SWIFT_UI_ACTOR
+@protocol <YourProjectName>ViewProviding <NSObject>
+- (void)setColor:(nullable UIColor *)color;
+@end
+
+NS_ASSUME_NONNULL_END
+```
+
 Example Swift implementation for a Fabric view that applies a `color` prop:
 
 ```swift
 import UIKit
+#if SWIFT_PACKAGE
+import <YourTargetName>
+#endif
 
 @objc(<YourProjectName>ViewImpl)
-final class <YourProjectName>ViewImpl: UIView {
+public final class <YourProjectName>ViewImpl: UIView, <YourProjectName>ViewProviding {
   @objc
-  func setColor(_ color: UIColor?) {
+  public func setColor(_ color: UIColor?) {
     backgroundColor = color
   }
 }
@@ -115,13 +192,8 @@ Then call this implementation from the generated Objective-C++ wrapper:
 ```objc
 #import "<YourProjectName>View.h"
 
-// Add the import for the generated Swift header
-// [!code highlight:5]
-#if __has_include("<YourProjectName>/<YourProjectName>-Swift.h")
-#import "<YourProjectName>/<YourProjectName>-Swift.h"
-#else
-#import "<YourProjectName>-Swift.h"
-#endif
+// Import the protocol for the Swift view
+#import "<YourProjectName>ViewProviding.h" // [!code highlight]
 
 #import <React/RCTConversions.h>
 
@@ -132,6 +204,11 @@ Then call this implementation from the generated Objective-C++ wrapper:
 #import "RCTFabricComponentsPlugins.h"
 
 using namespace facebook::react;
+
+// Declare the Swift view with the protocol
+// [!code highlight:2]
+@interface <YourProjectName>ViewImpl : UIView <<YourProjectName>ViewProviding>
+@end
 
 // Declare a private property for the Swift view
 // [!code highlight:3]
@@ -180,7 +257,3 @@ using namespace facebook::react;
 
 @end
 ```
-
-## Notes
-
-If Xcode does not pick up a new Swift file immediately, rerun `pod install` in `example/ios` and restart Xcode.

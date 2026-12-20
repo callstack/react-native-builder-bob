@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import dedent from 'dedent';
 import kleur from 'kleur';
@@ -12,13 +13,21 @@ export function printNonLocalLibNextSteps(config: TemplateConfiguration) {
       : null),
   } as const;
 
+  const spmSetup =
+    config.example === 'vanilla' &&
+    (config.project.moduleConfig === 'turbo-modules' ||
+      config.project.viewConfig === 'fabric-view')
+      ? `
+        ${kleur.gray('$')} yarn example react-native spm add --deintegrate`
+      : '';
+
   console.log(
     dedent(`
       ${kleur.magenta(
         `${kleur.bold('Get started')} with the project`
       )}${kleur.gray(':')}
 
-        ${kleur.gray('$')} yarn
+        ${kleur.gray('$')} yarn${spmSetup}
       ${Object.entries(platforms)
         .map(
           ([script, { name, color }]) => `
@@ -54,6 +63,9 @@ export function printLocalLibNextSteps({
     config.project.moduleConfig === 'nitro-modules' ||
     config.project.viewConfig === 'nitro-view';
 
+  const usesSwiftPM =
+    fs.globSync('ios/*.xcodeproj/.spm-injected.json').length > 0;
+
   console.log(
     dedent(`
       ${kleur.magenta(
@@ -80,9 +92,11 @@ export function printLocalLibNextSteps({
               `cd ${path.relative(process.cwd(), folder)} && npx nitrogen`
             )} to generate the nitro code \n`
           : '') +
-        `- Run ${kleur.blue(
-          'pod install --project-directory=ios'
-        )} to install dependencies with CocoaPods\n` +
+        (usesSwiftPM
+          ? ''
+          : `- Run ${kleur.blue(
+              'pod install --project-directory=ios'
+            )} to install dependencies with CocoaPods\n`) +
         `- Run ${kleur.blue('npx react-native run-android')} or ${kleur.blue(
           'npx react-native run-ios'
         )} to build and run the app\n` +

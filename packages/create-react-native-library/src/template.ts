@@ -101,6 +101,7 @@ const CPP_FILES = path.resolve(
   import.meta.dirname,
   '../../templates/cpp-library'
 );
+const SPM_FILES = path.resolve(import.meta.dirname, '../../templates/spm');
 
 const NATIVE_FILES = {
   module_new: path.resolve(
@@ -195,15 +196,15 @@ export function generateTemplateConfiguration({
     project: {
       slug,
       description: answers.description,
-      name:
-        /^[A-Z]/.test(basename) && /^[a-z0-9]+$/i.test(basename)
-          ? // If the project name is already in PascalCase, use it as-is
-            basename
-          : // Otherwise, convert it to PascalCase and remove any non-alphanumeric characters
-            project
-              .split(/[^a-z0-9]+/)
-              .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
-              .join(''),
+      name: (/^[A-Z]/.test(basename) && /^[a-z0-9]+$/i.test(basename)
+        ? // If the project name is already in PascalCase, use it as-is
+          slug.replace(/[^/]*$/, basename)
+        : // Otherwise, convert it to PascalCase and remove any non-alphanumeric characters
+          slug.replace(/^(react-native-|@)/, '')
+      )
+        .split(/[^a-z0-9]+/i)
+        .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+        .join(''),
       package: pack,
       package_dir: pack.replace(/\./g, path.sep),
       package_cpp: pack.replace(/\./g, '_'),
@@ -260,6 +261,13 @@ export async function applyTemplates(
   folder: string
 ) {
   const { local } = answers;
+
+  if (
+    config.project.moduleConfig === 'turbo-modules' ||
+    config.project.viewConfig === 'fabric-view'
+  ) {
+    await applyTemplate(config, SPM_FILES, folder);
+  }
 
   if (local) {
     await applyTemplate(config, COMMON_LOCAL_FILES, folder);

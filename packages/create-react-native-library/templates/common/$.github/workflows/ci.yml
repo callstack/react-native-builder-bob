@@ -180,6 +180,11 @@ jobs:
         if: env.turbo_cache_hit != 1
         run: |
           yarn example expo prebuild --platform ios
+<% } else if (example === 'vanilla' && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
+      - name: Install iOS dependencies
+        if: env.turbo_cache_hit != 1
+        run: |
+          yarn example react-native spm
 <% } else { -%>
       - name: Install cocoapods
         if: env.turbo_cache_hit != 1

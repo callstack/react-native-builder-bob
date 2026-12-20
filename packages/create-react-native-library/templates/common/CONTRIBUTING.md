@@ -38,12 +38,32 @@ yarn nitrogen
 ```
 
 <% } -%>
+<% if (example === 'vanilla' && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
+For iOS development, run the following after cloning the project or changing native dependencies:
+
+```sh
+yarn example react-native spm
+```
+
+<% } -%>
+<% if (example === 'expo' && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
+For iOS development, run the following after cloning the project or changing native dependencies:
+
+```sh
+yarn example expo prebuild --platform ios
+```
+
+<% } -%>
 The [example app](/example/) demonstrates usage of the library. You need to run it to test any changes you make.
 
 It is configured to use the local version of the library, so any changes you make to the library's source code will be reflected in the example app. Changes to the library's JavaScript code will be reflected in the example app without a rebuild, but native code changes will require a rebuild of the example app.
 
 <% if (project.native) { -%>
+<% if ((example === 'vanilla' || example === 'expo') && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
+If you want to use Android Studio or Xcode to edit the native code, you can open the `example/android` or `example/ios` directories respectively in those editors. To edit the Objective-C or Swift files, open `example/ios/<%- project.name -%>Example.xcodeproj` in Xcode and find the source files at `Package Dependencies > <%- project.name -%>`.
+<% } else { -%>
 If you want to use Android Studio or Xcode to edit the native code, you can open the `example/android` or `example/ios` directories respectively in those editors. To edit the Objective-C or Swift files, open `example/ios/<%- project.name -%>Example.xcworkspace` in Xcode and find the source files at `Pods > Development Pods > <%- project.slug -%>`.
+<% } -%>
 
 To edit the Java or Kotlin files, open `example/android` in Android studio and find the source files at `<%- project.identifier -%>` under `Android`.
 
@@ -142,7 +162,7 @@ The `package.json` file contains various scripts for common tasks:
 - `yarn typecheck`: type-check files with TypeScript.
   <%_ if (tools.includes('eslint')) { -%>
 - `yarn lint`: lint files with [ESLint](https://eslint.org/).
-  <%_ } -%>
+  <%_} -%>
   <%_ if (tools.includes('jest')) { -%>
 - `yarn test`: run unit tests with [Jest](https://jestjs.io/).
   <%_ } -%>

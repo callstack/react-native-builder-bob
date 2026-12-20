@@ -29,6 +29,11 @@ DerivedData
 project.xcworkspace
 **/.xcode.env.local
 
+# Swift Package Manager
+#
+.build/
+.swiftpm/
+
 # Android/IJ
 #
 .classpath

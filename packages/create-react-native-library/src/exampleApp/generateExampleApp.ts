@@ -4,7 +4,7 @@ import fs from 'fs-extra';
 import { getLatestVersion } from 'get-latest-version';
 import kleur from 'kleur';
 import {
-  SUPPORTED_EXPO_SDK_VERSION,
+  SUPPORTED_EXPO_VERSION,
   SUPPORTED_MONOREPO_CONFIG_VERSION,
   SUPPORTED_REACT_NATIVE_VERSION,
   SUPPORTED_TEST_APP_REACT_NATIVE_VERSION,
@@ -43,9 +43,14 @@ const PACKAGES_TO_REMOVE = [
   'react-native-safe-area-context',
 ];
 
+const SUPPORTED_EXPO_SDK_VERSION = SUPPORTED_EXPO_VERSION.slice(
+  0,
+  SUPPORTED_EXPO_VERSION.indexOf('.')
+);
+
 const PACKAGES_TO_ADD_EXPO_WEB = {
-  '@expo/metro-runtime': '~58.0.14',
-  'react-native-web': '~0.21.0',
+  '@expo/metro-runtime': '~59.0.3',
+  'react-native-web': '~0.22.0',
 };
 
 async function fetchReactNativeVersion(version: string) {
@@ -218,7 +223,9 @@ export default async function generateExampleApp({
         directory,
         '--no-install',
         '--template',
-        `blank@sdk-${sdkVersion}`,
+        matchedReactNativeVersion
+          ? `blank@sdk-${sdkVersion}`
+          : `blank@${SUPPORTED_EXPO_VERSION}`,
       ];
       break;
     }
@@ -241,6 +248,10 @@ export default async function generateExampleApp({
         : null),
     },
   });
+
+  const supportsSwiftPM =
+    config.project.moduleConfig === 'turbo-modules' ||
+    config.project.viewConfig === 'fabric-view';
 
   // Remove unnecessary files and folders
   for (const file of FILES_TO_DELETE) {
@@ -269,7 +280,11 @@ export default async function generateExampleApp({
   const SCRIPTS_TO_ADD =
     config.example === 'expo'
       ? {
-          'build:ios': `xcodebuild ONLY_ACTIVE_ARCH=YES -workspace ios/${config.project.name}Example.xcworkspace -UseNewBuildSystem=YES -scheme ${config.project.name}Example -configuration Debug -sdk iphonesimulator -derivedDataPath ios/build -quiet`,
+          'build:ios': `xcodebuild ONLY_ACTIVE_ARCH=YES ${
+            supportsSwiftPM
+              ? `-project ios/${config.project.name}Example.xcodeproj`
+              : `-workspace ios/${config.project.name}Example.xcworkspace`
+          } -UseNewBuildSystem=YES -scheme ${config.project.name}Example -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build -quiet`,
           'build:android':
             'cd android && ./gradlew assembleDebug -DtestBuildType=debug -Dorg.gradle.jvmargs=-Xmx4g',
         }
@@ -284,17 +299,14 @@ export default async function generateExampleApp({
   }
 
   if (config.example === 'test-app') {
-    // `react-native-test-app` doesn't bundle application by default in 'Release' mode and also `bundle` command doesn't create a directory.
-    // `mkdist` script should be removed after stable React Native major contains this fix: https://github.com/facebook/react-native/pull/45182.
+    // `react-native-test-app` doesn't bundle application by default in 'Release' mode.
 
     const androidBuild = [
-      'npm run mkdist',
       'react-native bundle --entry-file index.js --platform android --dev true --bundle-output dist/main.android.jsbundle --assets-dest dist',
       SCRIPTS_TO_ADD['build:android'],
     ].join(' && ');
 
     const iosBuild = [
-      'npm run mkdist',
       'react-native bundle --entry-file index.js --platform ios --dev true --bundle-output dist/main.ios.jsbundle --assets-dest dist',
       SCRIPTS_TO_ADD['build:ios'],
     ].join(' && ');
@@ -342,6 +354,7 @@ export default async function generateExampleApp({
   Object.assign(devDependencies, PACKAGES_TO_ADD_DEV);
 
   if (config.example === 'expo') {
+    const expoVersion: string = dependencies.expo;
     const sdkVersion: string = dependencies.expo
       .split('.')[0]
       .replace(/[^\d]/, '');
@@ -350,7 +363,7 @@ export default async function generateExampleApp({
 
     try {
       const res = await fetch(
-        `https://raw.githubusercontent.com/expo/expo/sdk-${sdkVersion}/packages/expo/bundledNativeModules.json`
+        `https://unpkg.com/expo@${expoVersion}/bundledNativeModules.json`
       );
 
       if (!res.ok) {
@@ -411,6 +424,7 @@ export default async function generateExampleApp({
     app.expo.android.package = `${config.project.package}.example`;
     app.expo.ios = app.expo.ios ?? {};
     app.expo.ios.bundleIdentifier = `${config.project.package}.example`;
+    app.expo.ios.useCocoaPods = !supportsSwiftPM;
 
     await fs.writeJSON(path.join(directory, 'app.json'), app, {
       spaces: 2,

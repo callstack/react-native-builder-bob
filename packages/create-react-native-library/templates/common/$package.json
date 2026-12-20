@@ -26,6 +26,7 @@
     "nitro.json",
 <% } -%>
     "*.podspec",
+    "Package.swift",
     "react-native.config.js",
     "!ios/build",
     "!android/build",
@@ -70,14 +71,14 @@
     "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
-    "@react-native/babel-preset": "0.88.0",
+    "@react-native/babel-preset": "0.89.0",
     "@types/react": "^19.2.0",
     "del-cli": "^8.0.1",
 <% if (project.moduleConfig === 'nitro-modules' || project.viewConfig === 'nitro-view') { -%>
     "nitrogen": "^<%- versions.nitro %>",
 <% } -%>
     "react": "19.3.0",
-    "react-native": "0.88.0",
+    "react-native": "0.89.0",
     "react-native-builder-bob": "^<%- versions.bob %>",
 <% if (project.moduleConfig === 'nitro-modules' || project.viewConfig === 'nitro-view') { -%>
     "react-native-nitro-modules": "^<%- versions.nitro %>",
@@ -141,6 +142,9 @@
       }
     <% } -%>
     }
+  },
+  "swiftpmConfig": {
+    "name": "<%- project.name -%>"
 <% } -%>
   }
 }
