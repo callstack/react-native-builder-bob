@@ -42,13 +42,6 @@ targets: [
 ],
 ```
 
-To make it work with CocoaPods, replace the `private_header_files` line with `public_header_files` for the `ios/include` folder in the podspec:
-
-```ruby
-s.private_header_files = "ios/**/*.h" # [!code --]
-s.public_header_files = "ios/include/*.h" # [!code ++]
-```
-
 ## Calling Swift from Objective-C
 
 Swift can be called from Objective-C as long as the API is Objective-C compatible:

@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
 
 <% if (project.moduleConfig !== "nitro-modules" && project.viewConfig !== "nitro-view") { -%>
   s.source_files = "ios/**/*.{h,m,mm,swift,cpp}"
-  s.private_header_files = "ios/**/*.h"
+  s.public_header_files = "ios/include/*.h"
 <% } else { -%>
   s.source_files = [
     "ios/**/*.{swift}",

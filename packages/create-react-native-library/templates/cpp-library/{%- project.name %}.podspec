@@ -14,7 +14,7 @@ Pod::Spec.new do |s|
   s.source       = { :git => "<%- repo -%>.git", :tag => "v#{s.version}" }
 
   s.source_files = "ios/**/*.{h,m,mm,swift}", "cpp/**/*.{hpp,cpp,c,h}"
-  s.private_header_files = "ios/**/*.h"
+  s.public_header_files = "ios/include/*.h"
 
   install_modules_dependencies(s)
 end
