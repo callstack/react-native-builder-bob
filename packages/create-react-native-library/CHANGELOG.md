@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.65.0](https://github.com/callstack/react-native-builder-bob/compare/create-react-native-library%400.64.0...create-react-native-library%400.65.0) (2026-12-20)
+
+### Features
+
+* auto install dependencies and setup swiftpm after creating library ([f5cc29a](https://github.com/callstack/react-native-builder-bob/commit/f5cc29ad9b04644890e963abb476f4e777c80350)) - by @satya164
+* use Swift Package Manager by default ([#955](https://github.com/callstack/react-native-builder-bob/issues/955)) ([abf878a](https://github.com/callstack/react-native-builder-bob/commit/abf878a61a4059413aaa3dd30af18261e29afed5)) - by @krozniata
+
 # [0.64.0](https://github.com/callstack/react-native-builder-bob/compare/create-react-native-library%400.63.1...create-react-native-library%400.64.0) (2026-10-22)
 
 ### Bug Fixes

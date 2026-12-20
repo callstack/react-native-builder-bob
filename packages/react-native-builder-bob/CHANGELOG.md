@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.44.2](https://github.com/callstack/react-native-builder-bob/compare/react-native-builder-bob%400.44.1...react-native-builder-bob%400.44.2) (2026-12-20)
+
+### Bug Fixes
+
+* preserve platform imports and resolve trailing slashes ([68a4d8d](https://github.com/callstack/react-native-builder-bob/commit/68a4d8d21856dbf5c070a2f169a744436bdb1335)) - by @satya164
+* preserve platform resolution across source extensions ([#967](https://github.com/callstack/react-native-builder-bob/issues/967)) ([f1f187b](https://github.com/callstack/react-native-builder-bob/commit/f1f187bc9404da0d372b64caf1b16073e83acee0)) - by @ft4k696bk6-prog
+
 ## [0.44.1](https://github.com/callstack/react-native-builder-bob/compare/react-native-builder-bob%400.44.0...react-native-builder-bob%400.44.1) (2026-10-22)
 
 ### Bug Fixes

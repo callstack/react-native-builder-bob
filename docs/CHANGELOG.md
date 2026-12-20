@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0](https://github.com/callstack/react-native-builder-bob/compare/docs%400.10.0...docs%400.11.0) (2026-12-20)
+
+### Features
+
+* use Swift Package Manager by default ([#955](https://github.com/callstack/react-native-builder-bob/issues/955)) ([abf878a](https://github.com/callstack/react-native-builder-bob/commit/abf878a61a4059413aaa3dd30af18261e29afed5)) - by @krozniata
+
 # [0.10.0](https://github.com/callstack/react-native-builder-bob/compare/docs%400.9.0...docs%400.10.0) (2026-10-22)
 
 ### Bug Fixes
