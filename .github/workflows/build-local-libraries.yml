@@ -26,10 +26,7 @@ jobs:
       RCT_USE_RN_DEP: 1
       RCT_USE_PREBUILT_RNCORE: 1
       REACT_NATIVE_VERSION: 0.89.0
-      EXPO_SDK_VERSION: 59
-      # FIXME: Use `sdk-59` once SDK 59 is stable.
-      # The `sdk-59` tag points to a stale beta template.
-      EXPO_TEMPLATE_TAG: next
+      EXPO_VERSION: 59.0.3
       APP_NAME: LocalLibraryApp
       LIBRARY_NAME: TestLibrary
       LIBRARY_DIR: modules/TestLibrary
@@ -103,7 +100,7 @@ jobs:
           else
             npx create-expo-app@latest "$APP_NAME" \
               --no-install \
-              --template "blank@$EXPO_TEMPLATE_TAG"
+              --template "blank@$EXPO_VERSION"
           fi
 
       - name: Create local library
@@ -125,10 +122,10 @@ jobs:
           path: |
             ${{ env.APP_NAME }}/node_modules
             ${{ env.APP_NAME }}/package-lock.json
-          key: ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/package.json', env.APP_NAME), format('{0}/modules/**/package.json', env.APP_NAME)) }}
+          key: ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ hashFiles(format('{0}/package.json', env.APP_NAME), format('{0}/modules/**/package.json', env.APP_NAME)) }}
           restore-keys: |
-            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-
-            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-
+            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_VERSION }}-${{ matrix.type.name }}-${{ matrix.type.language }}-
+            ${{ runner.os }}-local-library-npm-${{ matrix.app }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_VERSION }}-
 
       - name: Install dependencies of app
         if: steps.app-npm-cache.outputs.cache-hit != 'true'
@@ -160,7 +157,7 @@ jobs:
         with:
           lookup-only: true
           path: ${{ env.APP_NAME }}/.local-build-cache
-          key: ${{ runner.os }}-local-library-build-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_SDK_VERSION }}-${{ hashFiles('yarn.lock', 'package.json', '.github/workflows/build-local-libraries.yml', 'packages/create-react-native-library/package.json', 'packages/create-react-native-library/src/**', 'packages/create-react-native-library/templates/**') }}
+          key: ${{ runner.os }}-local-library-build-${{ matrix.app }}-${{ matrix.type.name }}-${{ matrix.type.language }}-${{ matrix.ios }}-${{ env.REACT_NATIVE_VERSION }}-${{ env.EXPO_VERSION }}-${{ hashFiles('yarn.lock', 'package.json', '.github/workflows/build-local-libraries.yml', 'packages/create-react-native-library/package.json', 'packages/create-react-native-library/src/**', 'packages/create-react-native-library/templates/**') }}
 
       - name: Install JDK
         if: runner.os == 'Linux' && steps.local-build-cache.outputs.cache-hit != 'true'

@@ -1,13 +1,9 @@
 import path from 'node:path';
 import dedent from 'dedent';
 import kleur from 'kleur';
-import type { ExampleSpmState } from './exampleApp/generateExampleApp.ts';
 import type { TemplateConfiguration } from './template.ts';
 
-export function printNonLocalLibNextSteps(
-  config: TemplateConfiguration,
-  spmState: ExampleSpmState
-) {
+export function printNonLocalLibNextSteps(config: TemplateConfiguration) {
   const platforms = {
     ios: { name: 'iOS', color: 'cyan' },
     android: { name: 'Android', color: 'green' },
@@ -16,22 +12,13 @@ export function printNonLocalLibNextSteps(
       : null),
   } as const;
 
-  let spmSetup = '';
-
-  if (spmState === 'needs-conversion') {
-    spmSetup = `
-
-      ${kleur.magenta(
-        `Set up ${kleur.bold('Swift Package Manager (SwiftPM)')} for the example app on macOS`
-      )}${kleur.gray(':')}
-
-        ${kleur.gray('$')} yarn example react-native spm add --deintegrate
-
-      Make sure CocoaPods (\`pod\`) is on PATH before running the command. Commit the changes so CI and fresh clones use SwiftPM.`;
-  } else if (spmState === 'converted') {
-    spmSetup = `
-        ${kleur.gray('$')} yarn example react-native spm`;
-  }
+  const spmSetup =
+    config.example === 'vanilla' &&
+    (config.project.moduleConfig === 'turbo-modules' ||
+      config.project.viewConfig === 'fabric-view')
+      ? `
+        ${kleur.gray('$')} yarn example react-native spm add --deintegrate`
+      : '';
 
   console.log(
     dedent(`

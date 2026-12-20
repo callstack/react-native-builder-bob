@@ -101,7 +101,7 @@ jobs:
           # Use an unscoped slug for one library type
           # So both scoped and unscoped package names are tested
           args=(
-            --slug ${{ matrix.type.language == 'cpp' && 'react-native-test' || '@bob/react-native-test' }}
+            --slug @bob/react-native-test
             --description test
             --author-name test
             --author-email test@test
@@ -186,11 +186,11 @@ jobs:
             fi
           fi
 
-      - name: Move example app to CocoaPods
-        if: env.ios_build == 1 && matrix.ios == 'cocoapods' && (matrix.type.name == 'turbo-module' || matrix.type.name == 'fabric-view')
+      - name: Set up SwiftPM
+        if: env.ios_build == 1 && matrix.ios == 'swiftpm'
         working-directory: ${{ env.work_dir }}
         run: |
-          yarn example react-native spm deinit
+          yarn example react-native spm add --deintegrate
 
       - name: Generate nitrogen code
         if: matrix.type.name == 'nitro-view' || matrix.type.name == 'nitro-module'
@@ -279,12 +279,6 @@ jobs:
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: ${{ env.XCODE_VERSION }}
-
-      - name: Set up SwiftPM
-        if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && matrix.ios == 'swiftpm'
-        working-directory: ${{ env.work_dir }}
-        run: |
-          yarn example react-native spm
 
       - name: Install cocoapods
         if: env.ios_build == 1 && env.turbo_cache_hit_ios != 1 && matrix.ios == 'cocoapods'
