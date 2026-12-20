@@ -15,6 +15,7 @@ export function createMetadata(answers: Partial<Answers>) {
     'example',
     'reactNativeVersion',
     'local',
+    'install',
   ];
 
   const libraryMetadata = Object.fromEntries(

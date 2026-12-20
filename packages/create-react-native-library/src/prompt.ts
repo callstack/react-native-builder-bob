@@ -425,6 +425,13 @@ export const prompt = create(['[name]'], {
       return answers.local === true;
     },
   },
+  install: {
+    type: 'confirm',
+    description: 'Whether to install dependencies',
+    message: 'Do you want to install dependencies?',
+    default: true,
+    skip: true,
+  },
   reactNativeVersion: {
     type: 'text',
     description: 'Version of React Native to use in the example app',

@@ -177,6 +177,7 @@ function main() {
       '--example',
       'vanilla',
       '--yes',
+      '--no-install',
     ],
     {
       cwd: tmpDir,

@@ -18,11 +18,21 @@ export const spawn = async (...args: Parameters<typeof crossSpawn>) => {
     });
 
     child.once('error', reject);
-    child.once('close', (code) => {
+    child.once('close', (code, signal) => {
       if (code === 0) {
         resolve(stdout.trim());
       } else {
-        reject(new Error(stderr.trim()));
+        const command = [args[0], ...(args[1] ?? [])].join(' ');
+        const reason =
+          signal == null ? `exit code ${String(code)}` : `signal ${signal}`;
+
+        const output = [stderr.trim(), stdout.trim()]
+          .filter(Boolean)
+          .join('\n');
+
+        reject(
+          new Error(output || `Command '${command}' failed with ${reason}.`)
+        );
       }
     });
   });

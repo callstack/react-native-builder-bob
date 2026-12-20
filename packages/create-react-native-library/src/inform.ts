@@ -13,21 +13,8 @@ export function printNonLocalLibNextSteps(config: TemplateConfiguration) {
       : null),
   } as const;
 
-  const spmSetup =
-    config.example === 'vanilla' &&
-    (config.project.moduleConfig === 'turbo-modules' ||
-      config.project.viewConfig === 'fabric-view')
-      ? `
-        ${kleur.gray('$')} yarn example react-native spm add --deintegrate`
-      : '';
-
   console.log(
     dedent(`
-      ${kleur.magenta(
-        `${kleur.bold('Get started')} with the project`
-      )}${kleur.gray(':')}
-
-        ${kleur.gray('$')} yarn${spmSetup}
       ${Object.entries(platforms)
         .map(
           ([script, { name, color }]) => `

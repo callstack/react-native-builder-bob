@@ -15,13 +15,17 @@ import { applyTemplates, generateTemplateConfiguration } from './template.ts';
 import { assertNpxExists } from './utils/assert.ts';
 import { configureTools } from './utils/configureTools.ts';
 import { createMetadata } from './utils/createMetadata.ts';
-import { createInitialGitCommit } from './utils/initialCommit.ts';
 import {
   addNitroDependencyToLocalLibrary,
   linkLocalLibrary,
 } from './utils/local.ts';
 import { determinePackageManager } from './utils/packageManager.ts';
 import { resolveNpmPackageVersion } from './utils/resolveNpmPackageVersion.ts';
+import { spawn } from './utils/spawn.ts';
+
+const SPM_COMMAND = ['example', 'react-native', 'spm', 'add', '--deintegrate'];
+
+const SPM_SETUP_INFO = `On macOS, run the following in the project folder to finish the setup:\n\n  ${kleur.gray('$')} yarn ${SPM_COMMAND.join(' ')}\n`;
 
 async function create() {
   // Prefetch bob version in background while asking questions
@@ -156,32 +160,107 @@ async function create() {
       folder,
     });
   } else {
+    let isInGitRepo = false;
+    let initializedGitRepo = false;
+
     spinner.text = 'Initializing git repository';
 
-    let timer;
-
     try {
-      const abortController = new AbortController();
+      const signal = AbortSignal.timeout(5000);
 
-      // Creating git repository can get stuck in some cases,
-      // e.g. if git asks for ssh passphrase.
-      // We abort it after a timeout so that this doesn't hang forever.
-      await Promise.race([
-        createInitialGitCommit(folder, abortController.signal),
-        new Promise<void>((_resolve, reject) => {
-          timer = setTimeout(() => {
-            const error = new Error('Creating git repository took too long');
+      try {
+        isInGitRepo =
+          (await spawn('git', ['rev-parse', '--is-inside-work-tree'], {
+            cwd: folder,
+            signal,
+          })) === 'true';
+      } catch (error) {
+        // Ignore errors
+      }
 
-            abortController.abort(error.message);
-            reject(error);
-          }, 5000);
-        }),
-      ]);
+      if (!isInGitRepo) {
+        await spawn('git', ['init'], { cwd: folder, signal });
+        await spawn('git', ['branch', '-M', 'main'], { cwd: folder, signal });
+
+        initializedGitRepo = true;
+      }
     } catch (error) {
       spinner.warn('Failed to create git repository');
-    } finally {
-      // The process waits for the timer if we don't clear it here
-      clearTimeout(timer);
+    }
+
+    // Ensure a yarn.lock file exists in case a parent folder is a Yarn workspace.
+    await fs.ensureFile(path.join(folder, 'yarn.lock'));
+
+    const swiftpm =
+      config.example === 'vanilla' &&
+      (config.project.moduleConfig === 'turbo-modules' ||
+        config.project.viewConfig === 'fabric-view');
+
+    let yarn: string | undefined;
+
+    if (answers.install) {
+      spinner.start('Installing dependencies');
+
+      const yarnrc = await fs.readFile(
+        path.join(folder, '.yarnrc.yml'),
+        'utf8'
+      );
+
+      const yarnPath = yarnrc.match(/^yarnPath:\s*(.+)$/m)?.[1];
+
+      if (yarnPath == null) {
+        throw new Error("Couldn't find 'yarnPath' in '.yarnrc.yml'.");
+      }
+
+      yarn = path.join(folder, yarnPath.trim());
+
+      await spawn(process.execPath, [yarn, 'install', '--no-immutable'], {
+        cwd: folder,
+      });
+    }
+
+    if (swiftpm) {
+      if (yarn != null && process.platform === 'darwin') {
+        spinner.text = 'Setting up Swift Package Manager';
+
+        try {
+          await spawn(process.execPath, [yarn, ...SPM_COMMAND], {
+            cwd: folder,
+          });
+        } catch (error) {
+          throw new Error(
+            `Failed to set up Swift Package Manager.\n\n${SPM_SETUP_INFO}`,
+            { cause: error }
+          );
+        }
+      } else {
+        spinner.warn('Skipped Swift Package Manager setup');
+        spinner.info(SPM_SETUP_INFO);
+      }
+    }
+
+    if (initializedGitRepo) {
+      spinner.start('Creating initial commit');
+
+      try {
+        // Git commands can get stuck in some cases,
+        // e.g. if git asks for ssh passphrase to sign the commit.
+        // We abort them after a timeout so that this doesn't hang forever.
+        const signal = AbortSignal.timeout(5000);
+
+        await spawn('git', ['add', '.'], { cwd: folder, signal });
+
+        await spawn(
+          'git',
+          ['commit', '-m', 'chore: initial commit', '--no-verify'],
+          {
+            cwd: folder,
+            signal,
+          }
+        );
+      } catch (error) {
+        spinner.warn('Failed to create initial commit');
+      }
     }
 
     printSuccessMessage();
