@@ -24,7 +24,8 @@ const explicitDeclarationExtensions = ['ts', 'tsx'].map((source) => ({
 const resolve = async (
   files: string[],
   specifier: string,
-  mode: 'js' | 'declaration' = 'js'
+  mode: 'js' | 'declaration' = 'js',
+  platforms?: string[]
 ) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-resolve-'));
 
@@ -39,6 +40,7 @@ const resolve = async (
       extensions: mode === 'js' ? jsExtensions : declarationExtensions,
       explicitExtensions:
         mode === 'js' ? explicitJsExtensions : explicitDeclarationExtensions,
+      platforms,
     });
   } finally {
     await fs.remove(root);
@@ -77,6 +79,54 @@ test('keeps folder imports extensionless when a platform-specific index file exi
   expect(
     await resolve(['src/foo/index.ts', 'src/foo/index.ios.ts'], './foo')
   ).toBe('./foo');
+});
+
+test('keeps imports extensionless when only a platform-specific file exists next to a folder with the same name', async () => {
+  expect(await resolve(['src/foo.ios.ts', 'src/foo/index.ts'], './foo')).toBe(
+    './foo'
+  );
+});
+
+test('prefers files over folders with the same name', async () => {
+  expect(await resolve(['src/foo.tsx', 'src/foo/index.ts'], './foo')).toBe(
+    './foo.js'
+  );
+});
+
+test('expands folder imports with a trailing slash to index files', async () => {
+  expect(await resolve(['src/foo.ts', 'src/foo/index.ts'], './foo/')).toBe(
+    './foo/index.js'
+  );
+});
+
+test('expands folder imports with a trailing slash even when a platform-specific file exists next to the folder', async () => {
+  expect(await resolve(['src/foo.ios.ts', 'src/foo/index.ts'], './foo/')).toBe(
+    './foo/index.js'
+  );
+});
+
+test('keeps imports extensionless for platforms from the platforms option', async () => {
+  expect(
+    await resolve(['src/foo.ts', 'src/foo.custom.ts'], './foo', 'js', [
+      'custom',
+    ])
+  ).toBe('./foo');
+});
+
+test('adds output extensions for platforms missing from the platforms option', async () => {
+  expect(
+    await resolve(['src/foo.ts', 'src/foo.ios.ts'], './foo', 'js', ['android'])
+  ).toBe('./foo.js');
+});
+
+test('replaces explicit source extensions even when a platform-specific file exists', async () => {
+  expect(await resolve(['src/foo.ts', 'src/foo.ios.ts'], './foo.ts')).toBe(
+    './foo.js'
+  );
+});
+
+test('keeps imports extensionless when nothing matches', async () => {
+  expect(await resolve([], './foo')).toBe('./foo');
 });
 
 test('replaces explicit source extensions when an emitted file exists', async () => {

@@ -21,8 +21,8 @@ type Options = {
   extension?: 'js' | 'cjs' | 'mjs';
   /**
    * Out of tree platforms to support
-   * For `import './file'`, we skip adding extension if `file.${platform}.ts` exists
-   * This is necessary for the platform specific extensions to be resolve correctly
+   * For `import './file'`, we skip adding extension if `file.${platform}.${ext}` exists for any source extension
+   * This is necessary for the platform specific extensions to resolve correctly
    * Bundlers won't resolve the platform specific extension if explicit extension is present
    */
   platforms?: string[];

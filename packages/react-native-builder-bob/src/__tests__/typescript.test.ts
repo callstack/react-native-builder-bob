@@ -223,41 +223,45 @@ test('preserves the byte order mark when rewriting declaration imports', async (
   }
 });
 
-test('keeps codegen spec imports unchanged', async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-typescript-'));
+test.each(['ts', 'tsx'])(
+  'keeps codegen spec imports unchanged for %s files',
+  async (extension) => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-typescript-'));
 
-  try {
-    await buildLibrary(root, {
-      packageJson: {
-        codegenConfig: { name: 'Lib', type: 'all', jsSrcsDir: 'src' },
-      },
-      files: {
-        'src/index.ts': [
-          "export { default as Foo } from './FooNativeComponent';",
-          "export { type Bar } from './bar';",
-        ].join('\n'),
-        'src/FooNativeComponent.ts': [
-          'declare function codegenNativeComponent<T>(name: string): T;',
-          'export type FooProps = { value: string };',
-          "export default codegenNativeComponent<FooProps>('Foo');",
-        ].join('\n'),
-        'src/bar.ts': 'export type Bar = { value: string };\n',
-      },
-    });
+    try {
+      await buildLibrary(root, {
+        packageJson: {
+          codegenConfig: { name: 'Lib', type: 'all', jsSrcsDir: 'src' },
+        },
+        compilerOptions: { jsx: 'react-jsx' },
+        files: {
+          'src/index.ts': [
+            "export { default as Foo } from './FooNativeComponent';",
+            "export { type Bar } from './bar';",
+          ].join('\n'),
+          [`src/FooNativeComponent.${extension}`]: [
+            'declare function codegenNativeComponent<T>(name: string): T;',
+            'export type FooProps = { value: string };',
+            "export default codegenNativeComponent<FooProps>('Foo');",
+          ].join('\n'),
+          'src/bar.ts': 'export type Bar = { value: string };\n',
+        },
+      });
 
-    const declaration = await fs.readFile(
-      path.join(root, 'lib/typescript/src/index.d.ts'),
-      'utf-8'
-    );
+      const declaration = await fs.readFile(
+        path.join(root, 'lib/typescript/src/index.d.ts'),
+        'utf-8'
+      );
 
-    expect(declaration).toContain("from './FooNativeComponent'");
-    expect(declaration).not.toContain("from './FooNativeComponent.js'");
-    // Non-codegen imports are still rewritten as usual
-    expect(declaration).toContain("from './bar.js'");
-  } finally {
-    await fs.remove(root);
+      expect(declaration).toContain("from './FooNativeComponent'");
+      expect(declaration).not.toContain("from './FooNativeComponent.js'");
+      // Non-codegen imports are still rewritten as usual
+      expect(declaration).toContain("from './bar.js'");
+    } finally {
+      await fs.remove(root);
+    }
   }
-});
+);
 
 test('keeps platform-specific declaration imports extensionless', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bob-typescript-'));

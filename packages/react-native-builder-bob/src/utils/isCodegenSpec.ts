@@ -4,7 +4,10 @@ export function isCodegenSpec(filepath: string): boolean {
   const looksLikeCodgenSpec =
     /(?:^|[\\/])(?:(\w+)NativeComponent)\.[jt]sx?$/i.test(filepath);
 
-  if (looksLikeCodgenSpec) {
+  if (
+    looksLikeCodgenSpec &&
+    fs.statSync(filepath, { throwIfNoEntry: false })?.isFile()
+  ) {
     // This is used in the babel plugin so needs to be synchronous
     const content = fs.readFileSync(filepath, 'utf8');
 

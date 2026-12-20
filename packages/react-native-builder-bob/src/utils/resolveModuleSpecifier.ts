@@ -40,24 +40,17 @@ const isFile = (filename: string): boolean =>
 const isDirectory = (filename: string): boolean =>
   fs.lstatSync(filename, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
-const getModuleExtension = (
+const hasPlatformFile = (
   filename: string,
   extensions: Extension[],
   platforms: string[]
-) => {
-  const base = extensions.find(({ source }) => isFile(`${filename}.${source}`));
-
-  if (!base) {
-    return undefined;
-  }
-
-  // A platform variant can be written in a different source format than the base.
-  const hasPlatformVariant = platforms.some((platform) =>
+) =>
+  platforms.some((platform) =>
     extensions.some(({ source }) => isFile(`${filename}.${platform}.${source}`))
   );
 
-  return hasPlatformVariant ? undefined : base.output;
-};
+const getOutputExtension = (filename: string, extensions: Extension[]) =>
+  extensions.find(({ source }) => isFile(`${filename}.${source}`))?.output;
 
 export const resolveModuleSpecifier = ({
   filepath,
@@ -81,10 +74,9 @@ export const resolveModuleSpecifier = ({
     if ('emitted' in explicitExtension) {
       // An explicit extension already opts out of bundler platform resolution,
       // so rewrite to the emitted file regardless of platform-specific variants
-      output = getModuleExtension(
+      output = getOutputExtension(
         filename.slice(0, -(explicitExtension.source.length + 1)),
-        explicitExtension.emitted,
-        []
+        explicitExtension.emitted
       );
     } else if (isFile(filename)) {
       output = explicitExtension.output;
@@ -97,20 +89,24 @@ export const resolveModuleSpecifier = ({
     return specifier;
   }
 
-  const extension = getModuleExtension(filename, extensions, platforms);
+  // Metro resolves a trailing slash as a directory without checking for files
+  if (!specifier.endsWith('/')) {
+    if (hasPlatformFile(filename, extensions, platforms)) {
+      return specifier;
+    }
 
-  if (extension) {
-    return `${specifier}.${extension}`;
+    const extension = getOutputExtension(filename, extensions);
+
+    if (extension) {
+      return `${specifier}.${extension}`;
+    }
   }
 
   if (isDirectory(filename)) {
-    const indexExtension = getModuleExtension(
-      path.join(filename, 'index'),
-      extensions,
-      platforms
-    );
+    const index = path.join(filename, 'index');
+    const indexExtension = getOutputExtension(index, extensions);
 
-    if (indexExtension) {
+    if (indexExtension && !hasPlatformFile(index, extensions, platforms)) {
       // Directory imports need to point to the emitted index file in JS and declarations
       return specifier.replace(/\/?$/, `/index.${indexExtension}`);
     }
