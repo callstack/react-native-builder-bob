@@ -214,7 +214,6 @@ export function generateTemplateConfiguration({
       native: languages !== 'js',
       cpp: languages === 'cpp',
       swift: languages === 'kotlin-swift',
-      // Include the scope so `@acme/ios` doesn't collide with React Native's `ios` package
       swiftpmName: scope ? `${toPascalCase(scope)}${name}` : name,
       viewConfig: getViewConfig(type),
       moduleConfig: getModuleConfig(type),

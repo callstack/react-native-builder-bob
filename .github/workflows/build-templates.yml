@@ -98,8 +98,6 @@ jobs:
         run: |
           rm -rf ${{ env.work_dir }} # Workaround for tests failing intermittently
 
-          # Use an unscoped slug for one library type
-          # So both scoped and unscoped package names are tested
           args=(
             --slug @bob/react-native-test
             --description test

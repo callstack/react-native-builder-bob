@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import dedent from 'dedent';
 import kleur from 'kleur';
@@ -62,6 +63,9 @@ export function printLocalLibNextSteps({
     config.project.moduleConfig === 'nitro-modules' ||
     config.project.viewConfig === 'nitro-view';
 
+  const usesSwiftPM =
+    fs.globSync('ios/*.xcodeproj/.spm-injected.json').length > 0;
+
   console.log(
     dedent(`
       ${kleur.magenta(
@@ -88,15 +92,8 @@ export function printLocalLibNextSteps({
               `cd ${path.relative(process.cwd(), folder)} && npx nitrogen`
             )} to generate the nitro code \n`
           : '') +
-        (config.project.moduleConfig === 'turbo-modules' ||
-        config.project.viewConfig === 'fabric-view'
-          ? `- Run ${kleur.blue(
-              'pod install --project-directory=ios'
-            )} if the app uses CocoaPods. If it uses Swift Package Manager (SwiftPM), run ${kleur.blue(
-              'npx react-native spm'
-            )} (${kleur.blue(
-              'npx expo prebuild --platform ios'
-            )} in Expo apps) before building in Xcode\n`
+        (usesSwiftPM
+          ? ''
           : `- Run ${kleur.blue(
               'pod install --project-directory=ios'
             )} to install dependencies with CocoaPods\n`) +
