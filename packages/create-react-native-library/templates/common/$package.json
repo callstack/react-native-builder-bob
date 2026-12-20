@@ -144,7 +144,7 @@
     }
   },
   "swiftpmConfig": {
-    "name": "<%- project.swiftpmName -%>"
+    "name": "<%- project.name -%>"
 <% } -%>
   }
 }

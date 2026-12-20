@@ -60,7 +60,7 @@ It is configured to use the local version of the library, so any changes you mak
 
 <% if (project.native) { -%>
 <% if ((example === 'vanilla' || example === 'expo') && (project.moduleConfig === 'turbo-modules' || project.viewConfig === 'fabric-view')) { -%>
-If you want to use Android Studio or Xcode to edit the native code, you can open the `example/android` or `example/ios` directories respectively in those editors. To edit the Objective-C or Swift files, open `example/ios/<%- project.name -%>Example.xcodeproj` in Xcode and find the source files at `Package Dependencies > <%- project.swiftpmName -%>`.
+If you want to use Android Studio or Xcode to edit the native code, you can open the `example/android` or `example/ios` directories respectively in those editors. To edit the Objective-C or Swift files, open `example/ios/<%- project.name -%>Example.xcodeproj` in Xcode and find the source files at `Package Dependencies > <%- project.name -%>`.
 <% } else { -%>
 If you want to use Android Studio or Xcode to edit the native code, you can open the `example/android` or `example/ios` directories respectively in those editors. To edit the Objective-C or Swift files, open `example/ios/<%- project.name -%>Example.xcworkspace` in Xcode and find the source files at `Pods > Development Pods > <%- project.slug -%>`.
 <% } -%>

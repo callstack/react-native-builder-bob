@@ -4,10 +4,10 @@ import Foundation
 import PackageDescription
 
 let package = Package(
-  name: "<%- project.swiftpmName -%>",
+  name: "<%- project.name -%>",
   platforms: [.iOS("15.1")],
   products: [
-    .library(name: "<%- project.swiftpmName -%>", targets: ["<%- project.swiftpmName -%>"]),
+    .library(name: "<%- project.name -%>", targets: ["<%- project.name -%>"]),
   ],
   dependencies: [
     .package(name: "ReactNative", path: "../../../../xcframeworks"),
@@ -15,7 +15,7 @@ let package = Package(
   ],
   targets: [
     .target(
-      name: "<%- project.swiftpmName -%>",
+      name: "<%- project.name -%>",
       dependencies: [
         .product(name: "ReactHeaders", package: "ReactNative"),
         .product(name: "ReactNativeHeaders", package: "ReactNative"),

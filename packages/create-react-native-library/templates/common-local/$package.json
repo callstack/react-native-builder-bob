@@ -22,7 +22,7 @@
     }
   },
   "swiftpmConfig": {
-    "name": "<%- project.swiftpmName -%>"
+    "name": "<%- project.name -%>"
   },
 <% } -%>
   "author": "<%- author.name -%> <<%- author.email -%>> (<%- author.url -%>)",
