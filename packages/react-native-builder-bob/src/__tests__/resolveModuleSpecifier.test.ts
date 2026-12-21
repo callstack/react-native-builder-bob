@@ -147,20 +147,26 @@ test('keeps explicit cts source extensions unchanged', async () => {
   );
 });
 
-test('keeps declaration imports extensionless when a platform-specific declaration exists', async () => {
+test('adds extensions to declaration imports even when a platform-specific declaration exists', async () => {
   expect(
-    await resolve(['src/foo.d.ts', 'src/foo.ios.d.ts'], './foo', 'declaration')
-  ).toBe('./foo');
+    await resolve(
+      ['src/foo.d.ts', 'src/foo.ios.d.ts'],
+      './foo',
+      'declaration',
+      []
+    )
+  ).toBe('./foo.js');
 });
 
-test('keeps declaration folder imports extensionless when a platform-specific index declaration exists', async () => {
+test('expands declaration folder imports even when a platform-specific index declaration exists', async () => {
   expect(
     await resolve(
       ['src/foo/index.d.ts', 'src/foo/index.ios.d.ts'],
       './foo',
-      'declaration'
+      'declaration',
+      []
     )
-  ).toBe('./foo');
+  ).toBe('./foo/index.js');
 });
 
 test('replaces explicit source declaration imports even when a platform-specific declaration exists', async () => {
