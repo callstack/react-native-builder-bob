@@ -122,6 +122,10 @@ const rewriteDeclarationImports = async (
             specifier: node.text,
             extensions: DECLARATION_EXTENSIONS,
             explicitExtensions: EXPLICIT_SOURCE_EXTENSIONS,
+            // Declarations are platform-agnostic: nodenext consumers only
+            // resolve the base declaration, so platform variants in the
+            // output must not keep the import extensionless
+            platforms: [],
           });
 
           if (value !== node.text) {
